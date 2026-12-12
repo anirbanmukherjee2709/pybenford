@@ -51,7 +51,8 @@ dev = [
     "hypothesis==6.156.6",
     "pre-commit>=3.0",
     "build>=1.0",
-    "twine>=5.0",
+    # twine 7 is the first to accept Metadata-Version 2.5, which current hatchling emits
+    "twine>=7.0",
 ]
 
 [project.urls]
