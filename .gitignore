@@ -37,5 +37,8 @@ htmlcov/
 # Jupyter
 .ipynb_checkpoints/
 
+# Docs build output
+docs/_build/
+
 # Claude Code session settings
 .claude/

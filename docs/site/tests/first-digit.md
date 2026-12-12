@@ -1,0 +1,80 @@
+---
+file_format: mystnb
+kernelspec:
+  name: python3
+  display_name: Python 3
+myst:
+  html_meta:
+    description: "Run the Benford's Law first digit test in Python with pybenford: expected proportions, Z-statistics, chi-square, K-S and Nigrini MAD conformity."
+---
+
+# First digit test
+
+The first digit test compares the share of records whose first significant digit is 1, 2, ..., 9 with Benford's Law, $P(D_1 = d) = \log_{10}(1 + 1/d)$ (Nigrini 2012, Eq. 1.1).
+
+Nigrini calls it a high-level test that "is usually of too high a level to be of too much use", useful mainly for small data sets of perhaps 300 records (Nigrini 2012, p. 74). He advises against running the first-two digits test on fewer than 300 records (p. 20). On larger data, the [first-two digits test](first-two-digits.md) points to the specific digit combinations behind a spike.
+
+## Run it
+
+```{code-cell} python
+:tags: [remove-cell]
+import os
+import warnings
+from pathlib import Path
+
+root = next(p for p in Path.cwd().resolve().parents if (p / "pyproject.toml").exists())
+os.chdir(root / "examples" / "data")
+
+# Print warnings without the kernel's temporary file path.
+warnings.formatwarning = lambda message, category, *args, **kwargs: (
+    f"{category.__name__}: {message}\n"
+)
+```
+
+The examples use the 3,144 county-level records of the US Census 2025 county population estimates. [Quickstart](../quickstart.md) says where to get the file.
+
+```{code-cell} python
+import csv
+
+from pybenford import BenfordAnalysis
+
+with open("co-est2025-alldata.csv", encoding="latin-1", newline="") as f:
+    data = [
+        float(row["POPESTIMATE2025"])
+        for row in csv.DictReader(f)
+        if row["SUMLEV"].strip() == "050"
+    ]
+
+analysis = BenfordAnalysis(data)
+result = analysis.first_digit()
+print(result)
+```
+
+## Read the result
+
+- `Z-Score` and `Sig`: the per-digit Z-statistic with a continuity correction (Nigrini 2012, Eq. 7.1). A `*` marks a bin whose Z exceeds the two-sided critical value for `alpha` (1.96 at the default 0.05). See [Z-statistic, chi-square and K-S](../conformity/z-chi-square-ks.md).
+- `MAD`: mean absolute deviation, classified against Nigrini's first-digit critical values. See [MAD conformity levels](../conformity/mad.md).
+- `Chi-Square` and `KS`: whole-distribution tests whose critical values depend on N, so they reject more readily as N grows. Read them alongside MAD.
+
+The same values are attributes of the result:
+
+```{code-cell} python
+print(result.mad, result.mad_conformity)
+print(result.chi_square, result.chi_square_critical, result.chi_square_significant)
+print(result.digits[result.significant_flags])
+```
+
+## Plot it
+
+Plotting needs the `plot` extra: `pip install "pybenford[plot]"`.
+
+```{code-cell} python
+from pybenford import plot_digit_test
+
+fig, ax = plot_digit_test(result)
+```
+
+## Reference
+
+- Nigrini, M.J. (2012). *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection*. Wiley. Eq. 1.1; Ch. 1, p. 20; Ch. 4, "First Come, First Served", p. 74; Ch. 7.
+- API: {py:meth}`pybenford.BenfordAnalysis.first_digit`, {py:class}`pybenford.TestResult`, {py:func}`pybenford.visualization.plot_digit_test`.

@@ -58,8 +58,18 @@ dev = [
 [project.urls]
 Homepage = "https://github.com/anirbanmukherjee2709/pybenford"
 Repository = "https://github.com/anirbanmukherjee2709/pybenford"
-Documentation = "https://github.com/anirbanmukherjee2709/pybenford#readme"
+Documentation = "https://anirbanmukherjee2709.github.io/pybenford/"
 Issues = "https://github.com/anirbanmukherjee2709/pybenford/issues"
+
+[dependency-groups]
+# Docs site (docs/site/). Not a published extra: install with
+# pip install -e ".[plot]" --group docs   (pip >= 25.1; Sphinx 9.2 needs Python >= 3.13)
+docs = [
+    "sphinx==9.2.0",
+    "furo==2025.12.19",
+    "myst-nb==1.4.0",
+    "sphinx-sitemap==2.9.1",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pybenford"]

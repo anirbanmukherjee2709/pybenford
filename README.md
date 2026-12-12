@@ -8,6 +8,8 @@ Professional-grade Benford's Law analysis toolkit for forensic accounting, audit
 [![Tests](https://img.shields.io/badge/tests-271%20passing-brightgreen)]()
 [![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)]()
 
+**Documentation:** [anirbanmukherjee2709.github.io/pybenford](https://anirbanmukherjee2709.github.io/pybenford/), one page per test with worked examples.
+
 ## Why pybenford?
 
 Existing Benford's Law packages on PyPI cover first-digit chi-square and not much else. Most are unmaintained. `pybenford` implements the complete Nigrini forensic accounting workflow from *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection* (Nigrini, 2012):
