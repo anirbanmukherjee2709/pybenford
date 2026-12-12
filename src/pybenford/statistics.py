@@ -499,7 +499,7 @@ def sum_squared_differences(
 
 
 # ---------------------------------------------------------------------------
-# 7. Mantissa Arc Test — Alexander (2009), Nigrini Ch. 7
+# 7. Mantissa Arc Test — Alexander (2009), as presented in Nigrini (2012) Ch. 7
 # ---------------------------------------------------------------------------
 
 

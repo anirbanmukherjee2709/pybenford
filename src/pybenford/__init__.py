@@ -1,9 +1,12 @@
 """pybenford - Professional-grade Benford's Law analysis toolkit."""
 
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _version
 from typing import TYPE_CHECKING
 
 from pybenford.core import (
     BenfordAnalysis,
+    LowExpectedCountWarning,
     SmallSampleWarning,
     SummationResult,
     TestResult,
@@ -23,6 +26,11 @@ from pybenford.utils import (
     summation_by_digits,
     to_numeric_array,
 )
+
+try:
+    __version__: str = _version("pybenford")
+except PackageNotFoundError:  # pragma: no cover - only when run from an uninstalled tree
+    __version__ = "0+unknown"
 
 if TYPE_CHECKING:
     # Type checkers see the real signatures; runtime stays lazy.
@@ -76,6 +84,7 @@ __all__ = [
     "DataProfile",
     "DigitFrequencies",
     "DuplicationResult",
+    "LowExpectedCountWarning",
     "SmallSampleWarning",
     "Stratum",
     "SummationFrequencies",

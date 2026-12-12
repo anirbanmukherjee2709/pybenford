@@ -304,7 +304,7 @@ Frequency count of exact values, sorted descending. Drill-down for spike investi
 
 Expected: uniform 1/100 for each of 00-99. Detects rounding, fabrication, thresholds.
 
-### 3.6 Mantissa Arc Test (Alexander 2009)
+### 3.6 Mantissa Arc Test (Alexander 2009, as presented in Nigrini 2012, Ch. 7)
 
 Map mantissas to unit circle, compute center of gravity, test distance from (0,0).
 Very sensitive for large N — consider using sqrt(N) instead of N.
@@ -395,3 +395,4 @@ DF_SD_CONSTANT = 0.638253      # SD = 0.638253 / sqrt(N)
 5. Fleiss, J.L. (1981). *Statistical Methods for Rates and Proportions*. 2nd ed. Wiley.
 6. Drake, P.D. & Nigrini, M.J. (2000). "Computer Assisted Analytical Procedures Using Benford's Law." *Journal of Accounting Education* 18(2).
 7. Miller, S.J. & Nigrini, M.J. (2008). "The Modulo 1 Central Limit Theorem and Benford's Law for Products."
+8. Alexander, J. (2009). *Remarks on the use of Benford's Law*. Working paper, Case Western Reserve University, Department of Mathematics and Cognitive Science.

@@ -7,7 +7,13 @@ import warnings
 import numpy as np
 import pytest
 
-from pybenford.core import BenfordAnalysis, SmallSampleWarning, SummationResult, TestResult
+from pybenford.core import (
+    BenfordAnalysis,
+    LowExpectedCountWarning,
+    SmallSampleWarning,
+    SummationResult,
+    TestResult,
+)
 from pybenford.distributions import first_digit_distribution, first_two_digits_distribution
 from pybenford.statistics import DistortionResult, MantissaArcResult
 from pybenford.utils import DuplicationResult
@@ -377,3 +383,31 @@ class TestSmallSampleWarnings:
             ba = BenfordAnalysis(data)
         with pytest.warns(SmallSampleWarning):
             ba.second_order()
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Low expected chi-square cell counts (Nigrini Ch. 1, p. 20)
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+class TestLowExpectedCountWarning:
+    def test_first_two_at_1000_warns(self) -> None:
+        # Nigrini's own example: at N = 1,000 the expected count for 99 is 4.36.
+        ba = _make_analysis(1000)
+        n_low = int(np.sum(first_two_digits_distribution() * 1000 < 5))
+        with pytest.warns(LowExpectedCountWarning) as record:
+            ba.first_two_digits()
+        assert len(record) == 1
+        message = str(record[0].message)
+        assert f"{n_low} of 90" in message
+        assert "smallest 4.36" in message
+
+    def test_first_digit_at_1000_silent(self) -> None:
+        ba = _make_analysis(1000)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", LowExpectedCountWarning)
+            ba.first_digit()
+
+    def test_not_a_small_sample_warning(self) -> None:
+        # Filters on SmallSampleWarning must not swallow (or escalate) it.
+        assert not issubclass(LowExpectedCountWarning, SmallSampleWarning)
