@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `pybenford.__version__`, read from the installed package metadata
+- `LowExpectedCountWarning` — emitted by the digit-level tests when any
+  expected chi-square cell count is below 5 (Nigrini 2012, Ch. 1, p. 20);
+  the chi-square result is then unreliable and MAD is the preferred measure.
+  Deliberately not a `SmallSampleWarning` subclass
+- Exact-boundary MAD classification tests for all four digit tests
+
+### Changed
+
+- README MAD threshold table now shows the inclusive upper bounds (`≤`) the
+  code has always applied; classification is unchanged
+- Mantissa arc test citation completed: Alexander (2009), as presented in
+  Nigrini (2012), Ch. 7, with the full reference in the README and
+  `docs/reference.md`
+- `examples/demo.ipynb` now filters to the 3,144 county-level records
+  (`SUMLEV == 50`) used by the README and the regression suite, and was
+  re-executed under the current code
+
+### Deprecated
+
+- The deprecated `plot_mantissa_arc(data=...)` and raw-array
+  `plot_ordered_mantissas(...)` call signatures will be removed in 0.3.0;
+  the warning messages now say so
+
 ## [0.2.0] - 2026-07-17
 
 ### Breaking

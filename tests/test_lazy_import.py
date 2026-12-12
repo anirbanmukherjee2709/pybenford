@@ -216,3 +216,7 @@ def test_distribution_metadata_matches_declared_extras() -> None:
     # (iii) an unconditional scipy entry
     scipy_entries = [r for r in normalized if req_name(r) == "scipy"]
     assert any(";" not in r for r in scipy_entries), normalized
+
+
+def test_version_matches_installed_metadata() -> None:
+    assert pybenford.__version__ == importlib.metadata.version("pybenford")

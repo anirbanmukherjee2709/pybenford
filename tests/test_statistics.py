@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from pybenford.constants import DF_EXPECTED_MEAN, DF_SD_CONSTANT
+from pybenford.constants import DF_EXPECTED_MEAN, DF_SD_CONSTANT, MAD_CONFORM, NUM_BINS
 from pybenford.distributions import (
     first_digit_distribution,
     first_two_digits_distribution,
@@ -405,6 +405,66 @@ class TestMADConformityBoundaries:
                 f"MAD={mad_val}: expected {expected_level}, got {result.conformity} "
                 f"(actual MAD={result.mad})"
             )
+
+    @staticmethod
+    def _bracket(threshold: float, k: int) -> tuple[float, float]:
+        """Adjacent floats ``(c_at, c_above)`` around the boundary ``threshold * k``.
+
+        ``c_at`` is the largest float with ``c_at / k <= threshold``;
+        ``c_above`` is the next float up, so ``c_above / k > threshold``.
+        ``observed`` gets a single non-zero entry ``c`` against an all-zero
+        ``expected``, so ``sum(|obs - exp|) == c`` exactly and the MAD is
+        ``c / k`` with no accumulated rounding. Where some float divides to
+        exactly ``threshold``, ``c_at / k == threshold``; otherwise (e.g.
+        0.015 with k = 9) the boundary itself is unreachable and ``c_at``
+        is the closest MAD below it.
+        """
+        c = threshold * k
+        while c / k > threshold:
+            c = float(np.nextafter(c, -np.inf))
+        while float(np.nextafter(c, np.inf)) / k <= threshold:
+            c = float(np.nextafter(c, np.inf))
+        return c, float(np.nextafter(c, np.inf))
+
+    @pytest.mark.parametrize("digit_test", list(MAD_CONFORM), ids=str)
+    @pytest.mark.parametrize(
+        ("index", "at_level", "above_level"),
+        [
+            (0, ConformityLevel.CLOSE, ConformityLevel.ACCEPTABLE),
+            (1, ConformityLevel.ACCEPTABLE, ConformityLevel.MARGINAL),
+            (2, ConformityLevel.MARGINAL, ConformityLevel.NONCONFORMITY),
+        ],
+    )
+    def test_boundary_is_inclusive(
+        self,
+        digit_test: str,
+        index: int,
+        at_level: ConformityLevel,
+        above_level: ConformityLevel,
+    ) -> None:
+        threshold = MAD_CONFORM[digit_test][index]
+        k = NUM_BINS[digit_test]
+        c_at, c_above = self._bracket(threshold, k)
+        expected = np.zeros(k)
+        observed = np.zeros(k)
+
+        observed[0] = c_at
+        at = mad_test(observed, expected, DigitTest(digit_test))
+        assert at.mad <= threshold
+        assert at.conformity == at_level
+
+        observed[0] = c_above
+        just_above = mad_test(observed, expected, DigitTest(digit_test))
+        assert just_above.mad > threshold
+        assert just_above.conformity == above_level
+
+    def test_exact_threshold_value_is_inclusive(self) -> None:
+        # 0.006 * 9 divides back to exactly 0.006: MAD == threshold -> CLOSE.
+        observed = np.zeros(9)
+        observed[0] = 0.006 * 9
+        result = mad_test(observed, np.zeros(9), DigitTest.FIRST)
+        assert result.mad == 0.006
+        assert result.conformity == ConformityLevel.CLOSE
 
     def test_thresholds_dict_populated(self) -> None:
         exp = first_digit_distribution()

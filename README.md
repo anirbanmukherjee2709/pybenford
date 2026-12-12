@@ -16,7 +16,7 @@ Existing Benford's Law packages on PyPI cover first-digit chi-square and not muc
 - Distortion factor model for detecting overstatement vs. understatement
 - Second-order test on differences of sorted values
 - Summation test with uniform 1/90 expectation
-- Mantissa arc test (Alexander, 2009) with L-squared statistic
+- Mantissa arc test (Alexander, 2009, as presented in Nigrini, 2012, Ch. 7) with L-squared statistic
 - Number duplication analysis
 - All standard digit tests: first, second, third, first-two, first-three, last-two
 - Z-statistic with Fleiss continuity correction, chi-square, Kolmogorov-Smirnov
@@ -201,14 +201,15 @@ MAD is the preferred conformity measure because chi-square and KS become overly 
 
 | Test | Close | Acceptable | Marginal | Nonconformity |
 |------|-------|------------|----------|---------------|
-| First digit | < 0.006 | < 0.012 | < 0.015 | >= 0.015 |
-| Second digit | < 0.008 | < 0.010 | < 0.012 | >= 0.012 |
-| First two digits | < 0.0012 | < 0.0018 | < 0.0022 | >= 0.0022 |
-| First three digits | < 0.00036 | < 0.00044 | < 0.00050 | >= 0.00050 |
+| First digit | ≤ 0.006 | ≤ 0.012 | ≤ 0.015 | > 0.015 |
+| Second digit | ≤ 0.008 | ≤ 0.010 | ≤ 0.012 | > 0.012 |
+| First two digits | ≤ 0.0012 | ≤ 0.0018 | ≤ 0.0022 | > 0.0022 |
+| First three digits | ≤ 0.00036 | ≤ 0.00044 | ≤ 0.00050 | > 0.00050 |
 
 ## References
 
 - Nigrini, M.J. (2012). *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection*. Wiley.
+- Alexander, J. (2009). *Remarks on the use of Benford's Law*. Working paper, Case Western Reserve University, Department of Mathematics and Cognitive Science.
 - Miller, S.J. (2015). *Benford's Law: Theory and Applications*. Princeton University Press.
 - Kossovsky, A.E. (2014). *Benford's Law: Theory, the General Law of Relative Quantities, and Forensic Fraud Detection Applications*. World Scientific.
 

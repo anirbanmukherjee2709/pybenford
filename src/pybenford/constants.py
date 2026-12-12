@@ -46,6 +46,7 @@ __all__ = [
     "LARGE_SAMPLE_THRESHOLD",
     "LAST_TWO_DIGITS_EXPECTED",
     "MAD_CONFORM",
+    "MIN_EXPECTED_CELL_COUNT",
     "MIN_SAMPLE_SIZE_FIRST_TWO",
     "MIN_SAMPLE_SIZE_RECOMMENDED",
     "NUM_BINS",
@@ -256,4 +257,11 @@ LARGE_SAMPLE_THRESHOLD: Final[int] = 25_000
 For ``N > 25,000`` both tests exhibit excess power and reject
 near-perfect conformity. The MAD-based conformity assessment in
 :data:`MAD_CONFORM` should drive conclusions beyond this threshold.
+"""
+
+MIN_EXPECTED_CELL_COUNT: Final[int] = 5
+"""Smallest expected count per cell for a reliable chi-square test.
+
+Nigrini (2012) Ch. 1, p. 20: "The usual requirement is that the expected
+cell count is at least 5."
 """

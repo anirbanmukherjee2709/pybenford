@@ -25,6 +25,7 @@ from scipy.stats import chi2 as _chi2_dist
 
 from pybenford.constants import (
     LAST_TWO_DIGITS_EXPECTED,
+    MIN_EXPECTED_CELL_COUNT,
     MIN_SAMPLE_SIZE_FIRST_TWO,
     MIN_SAMPLE_SIZE_RECOMMENDED,
 )
@@ -71,6 +72,7 @@ from pybenford.utils import (
 
 __all__ = [
     "BenfordAnalysis",
+    "LowExpectedCountWarning",
     "SmallSampleWarning",
     "SummationResult",
     "TestResult",
@@ -79,6 +81,15 @@ __all__ = [
 
 class SmallSampleWarning(UserWarning):
     """Sample below Nigrini's recommended size for reliable analysis."""
+
+
+class LowExpectedCountWarning(UserWarning):
+    """Chi-square cells with an expected count below 5 (Nigrini Ch. 1).
+
+    Deliberately not a :class:`SmallSampleWarning`: the first-three digits
+    test has expected cells below 5 until N reaches about 11,500, well past
+    the sample-size guidance.
+    """
 
 
 # ---------------------------------------------------------------------------
@@ -325,6 +336,18 @@ class BenfordAnalysis:
         n = freq.total
         obs = freq.proportions
 
+        expected_counts = expected * n
+        low = expected_counts < MIN_EXPECTED_CELL_COUNT
+        if np.any(low):
+            warnings.warn(
+                f"{test_name} test: {int(np.sum(low))} of {len(expected)} expected "
+                f"chi-square cell counts are below {MIN_EXPECTED_CELL_COUNT} "
+                f"(smallest {float(np.min(expected_counts)):.2f}); the chi-square "
+                "result is unreliable, prefer MAD (Nigrini Ch. 1)",
+                LowExpectedCountWarning,
+                stacklevel=3,
+            )
+
         z = z_statistic(obs, expected, n)
         sig = z_significant(z, alpha=alpha)
 
@@ -525,7 +548,7 @@ class BenfordAnalysis:
         return distortion_factor_test(self.clean_data, alpha=alpha)
 
     def mantissa_arc(self) -> MantissaArcResult:
-        """Mantissa Arc Test (Alexander 2009)."""
+        """Mantissa Arc Test (Alexander 2009, as presented in Nigrini 2012 Ch. 7)."""
         return mantissa_arc_test(self.clean_data)
 
     def number_duplication(self, *, top_n: int = 10) -> DuplicationResult:

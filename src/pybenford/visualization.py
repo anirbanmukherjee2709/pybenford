@@ -276,7 +276,8 @@ def plot_mantissa_arc(
     data
         Deprecated.  Previously required to supply the cleaned numeric
         array.  Mantissas are now read from *result.mantissas*.  Passing
-        *data* still works but emits a ``DeprecationWarning``.
+        *data* still works but emits a ``DeprecationWarning``; it will be
+        removed in 0.3.0.
     title
         Plot title.
     figsize
@@ -293,7 +294,8 @@ def plot_mantissa_arc(
     if data is not None:
         warnings.warn(
             "Passing 'data' to plot_mantissa_arc() is deprecated. "
-            "Mantissas are now stored on MantissaArcResult.",
+            "Mantissas are now stored on MantissaArcResult. "
+            "It will be removed in pybenford 0.3.0.",
             DeprecationWarning,
             stacklevel=2,
         )
@@ -375,7 +377,7 @@ def plot_ordered_mantissas(
     ----------
     result_or_data
         A :class:`~pybenford.statistics.MantissaArcResult` (preferred),
-        or a raw numeric array (deprecated).
+        or a raw numeric array (deprecated; removed in 0.3.0).
     title
         Plot title.
     figsize
@@ -394,7 +396,8 @@ def plot_ordered_mantissas(
     else:
         warnings.warn(
             "Passing a raw array to plot_ordered_mantissas() is deprecated. "
-            "Pass a MantissaArcResult instead.",
+            "Pass a MantissaArcResult instead. "
+            "It will be removed in pybenford 0.3.0.",
             DeprecationWarning,
             stacklevel=2,
         )
