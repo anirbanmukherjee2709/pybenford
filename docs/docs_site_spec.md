@@ -91,7 +91,7 @@ matching plot. A hidden setup cell changes the working directory to
 
 Deferred (not in this pass): comparison page against benford_py and
 benfordslaw. Its claims must come from running both packages; that is a
-separate pass.
+separate pass. Done in Pass 8: `docs/comparison_page_spec.md`.
 
 ## Task C: build and deploy
 

@@ -28,6 +28,8 @@ print(analysis.first_two_digits())
 - **Data preparation**: Nigrini's [data profile, sign filtering and sample size warnings](data-preparation.md).
 - **Plots**: six matplotlib plot functions that return `(Figure, Axes)`, with the optional `plot` extra.
 
+How pybenford compares with benford_py and benfordslaw, run on the same data: [Comparison](comparison.md).
+
 Every example on this site runs on the 2025 population estimates of the 3,144 US counties, and every printed result is generated from the code when the site is built. Start with the [Quickstart](quickstart.md).
 
 ```{toctree}
@@ -69,5 +71,6 @@ conformity/z-chi-square-ks
 :caption: Reference
 
 api
+comparison
 references
 ```
