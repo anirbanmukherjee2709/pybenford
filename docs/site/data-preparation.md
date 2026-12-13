@@ -16,7 +16,7 @@ myst:
 BenfordAnalysis(data, *, sign_filter="all", min_abs_value=None, drop_zero=True)
 ```
 
-- `sign_filter`: `"all"` keeps every value as its absolute value, `"positive"` keeps only positive values, `"negative"` keeps only negative values (as absolute values). Nigrini usually analyses the large positive, small positive, small negative and large negative numbers separately (Nigrini 2012, p. 118).
+- `sign_filter`: `"all"` keeps every value as its absolute value, `"positive"` keeps only positive values, `"negative"` keeps only negative values (as absolute values). Nigrini, for example, runs the number duplication test on the large positive, small positive, small negative and large negative strata separately (Nigrini 2012, p. 118).
 - `min_abs_value`: drop values whose absolute value is below this threshold.
 - `drop_zero`: drop exact zeros (default `True`).
 - NaN and infinite values are always dropped.

@@ -17,6 +17,7 @@ extensions = [
 ]
 
 exclude_patterns = ["_build", "jupyter_execute"]
+templates_path = ["_templates"]
 
 # MyST / MyST-NB: every page that shows output is executed on every build,
 # and any cell error fails the build, so printed results cannot drift.

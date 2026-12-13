@@ -12,7 +12,7 @@ myst:
 
 The last-two digits test checks whether the last two digits (00 to 99) are uniform, each with expected proportion 0.01. It is not a Benford distribution test. Nigrini calls it "a powerful test for number invention", based on the fact that "the digit frequencies become uniform (equal) as we move to the right in a number" (Nigrini 2012, p. 129).
 
-What counts as the last two digits depends on the data. Nigrini suggests the cents for currency and the tens and units for integers such as population counts (p. 129). pybenford takes the last two digits of the integer part of $|x|$, after rounding to the nearest integer. For currency, multiply amounts by 100 first so the cents become the last two digits.
+What counts as the last two digits depends on the data. Nigrini suggests the cents for currency and the tens and units for integers such as population counts (p. 129). pybenford takes the last two digits of $|x|$ rounded to the nearest integer. For currency, multiply amounts by 100 first so the cents become the last two digits.
 
 No MAD thresholds exist for this test, so `mad_conformity` is `"not_applicable"`.
 
@@ -54,9 +54,9 @@ print(result)
 
 ## Read the result
 
-- `Z-Score` and `Sig`: the per-digit Z-statistic with a continuity correction (Nigrini 2012, Eq. 7.1). A `*` marks a bin whose Z exceeds the two-sided critical value for `alpha` (1.96 at the default 0.05). See [Z-statistic, chi-square and K-S](../conformity/z-chi-square-ks.md).
+- `Z-Score` and `*`: the per-digit Z-statistic with a continuity correction (Nigrini 2012, Eq. 7.1). A `*` marks a bin whose Z exceeds the two-sided critical value for `alpha` (1.96 at the default 0.05). See [Z-statistic, chi-square and K-S](../conformity/z-chi-square-ks.md).
 - `MAD`: mean absolute deviation (reported, not classified). See [MAD conformity levels](../conformity/mad.md).
-- `Chi-Square` and `KS`: whole-distribution tests whose critical values depend on N, so they reject more readily as N grows. Read them alongside MAD.
+- `Chi-Square` and `KS`: whole-distribution tests that take N into account, so they reject more readily as N grows. Read them alongside MAD.
 
 ## Plot it
 

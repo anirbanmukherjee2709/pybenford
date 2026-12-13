@@ -52,9 +52,9 @@ print(result)
 
 ## Read the result
 
-- `Z-Score` and `Sig`: the per-digit Z-statistic with a continuity correction (Nigrini 2012, Eq. 7.1). A `*` marks a bin whose Z exceeds the two-sided critical value for `alpha` (1.96 at the default 0.05). See [Z-statistic, chi-square and K-S](../conformity/z-chi-square-ks.md).
+- `Z-Score` and `*`: the per-digit Z-statistic with a continuity correction (Nigrini 2012, Eq. 7.1). A `*` marks a bin whose Z exceeds the two-sided critical value for `alpha` (1.96 at the default 0.05). See [Z-statistic, chi-square and K-S](../conformity/z-chi-square-ks.md).
 - `MAD`: mean absolute deviation, classified against Nigrini's first-digit critical values. See [MAD conformity levels](../conformity/mad.md).
-- `Chi-Square` and `KS`: whole-distribution tests whose critical values depend on N, so they reject more readily as N grows. Read them alongside MAD.
+- `Chi-Square` and `KS`: whole-distribution tests that take N into account, so they reject more readily as N grows. Read them alongside MAD.
 
 The same values are attributes of the result:
 

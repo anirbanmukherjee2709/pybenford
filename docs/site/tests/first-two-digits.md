@@ -12,7 +12,7 @@ myst:
 
 The first-two digits test compares the 90 first-two digit combinations 10 to 99 with Benford's Law, $P(D_1D_2 = d) = \log_{10}(1 + 1/d)$ (Nigrini 2012, Eq. 1.3).
 
-Nigrini describes it as "a more focused test than the first digits test", there "to detect abnormal duplications of digits and possible biases in the data" (p. 78). Typical findings he lists include spikes just below control thresholds, such as 24 where expenses of $25 and over need a voucher, and spikes at 48, 49, 98 and 99 just below psychological cutoffs such as $500 or $1,000 (pp. 78-79). He advises against running it on fewer than 300 records (p. 20); pybenford emits a `SmallSampleWarning` below that size.
+Nigrini describes it as "a more focused test than the first digits test", there "to detect abnormal duplications of digits and possible biases in the data" (p. 78). Typical findings he lists include spikes just below control thresholds, such as 24 where expenses of \$25 and over need a voucher, and spikes at 48, 49, 98 and 99 just below psychological cutoffs such as \$500 or \$1,000 (pp. 78-79). He advises against running it on fewer than 300 records (p. 20); pybenford emits a `SmallSampleWarning` below that size.
 
 With 90 bins, the printed report lists only the flagged combinations. The full arrays are on the result.
 
@@ -54,9 +54,9 @@ print(result)
 
 ## Read the result
 
-- `Z-Score` and `Sig`: the per-digit Z-statistic with a continuity correction (Nigrini 2012, Eq. 7.1). A `*` marks a bin whose Z exceeds the two-sided critical value for `alpha` (1.96 at the default 0.05). See [Z-statistic, chi-square and K-S](../conformity/z-chi-square-ks.md).
+- `Z-Score` and `*`: the per-digit Z-statistic with a continuity correction (Nigrini 2012, Eq. 7.1). A `*` marks a bin whose Z exceeds the two-sided critical value for `alpha` (1.96 at the default 0.05). See [Z-statistic, chi-square and K-S](../conformity/z-chi-square-ks.md).
 - `MAD`: mean absolute deviation, classified against Nigrini's first-two digits critical values. See [MAD conformity levels](../conformity/mad.md).
-- `Chi-Square` and `KS`: whole-distribution tests whose critical values depend on N, so they reject more readily as N grows. Read them alongside MAD.
+- `Chi-Square` and `KS`: whole-distribution tests that take N into account, so they reject more readily as N grows. Read them alongside MAD.
 
 The full table for all 90 bins is available as arrays:
 
