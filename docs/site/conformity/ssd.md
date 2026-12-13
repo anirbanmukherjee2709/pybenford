@@ -67,7 +67,7 @@ This is pybenford's derivation, not a source threshold; it was confirmed by a 20
 | --- | --- | --- | --- |
 | first digit | 8,346 / N | 4,173 | 0.99 |
 | second digit | 8,988 / N | 4,494 | 0.65 |
-| first-two digits | 9,830 / N | 4,916 | 0.58 |
+| first-two digits | 9,830 / N | 4,916 | 0.57 |
 | last-two digits | 9,900 / N | 2,475 | 1.00 |
 
 With fewer than a few thousand records, even perfect Benford data is expected to land above the "ideal" cutoff. Compare the SSD with its floor before reading the band.

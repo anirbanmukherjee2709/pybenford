@@ -1004,9 +1004,9 @@ class BenfordAnalysis:
             low_mask = bins <= 4
 
         row = np.searchsorted(ks, k)
-        table = np.zeros((len(ks), 10), dtype=np.float64)
-        np.add.at(table, (row, digit), 1.0)
-        table = table[included][:, bins]
+        all_counts = np.zeros((len(ks), 10), dtype=np.float64)
+        np.add.at(all_counts, (row, digit), 1.0)
+        table = all_counts[included][:, bins]
         observed = table / table.sum(axis=1, keepdims=True)
 
         es = 100.0 * (observed[:, low_mask].sum(axis=1) - expected[low_mask].sum())

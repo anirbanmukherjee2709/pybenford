@@ -5,7 +5,7 @@ Professional-grade Benford's Law analysis toolkit for forensic accounting, audit
 [![PyPI version](https://img.shields.io/pypi/v/pybenford)](https://pypi.org/project/pybenford/)
 [![Python versions](https://img.shields.io/pypi/pyversions/pybenford)](https://pypi.org/project/pybenford/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests](https://img.shields.io/badge/tests-271%20passing-brightgreen)]()
+[![Tests](https://img.shields.io/badge/tests-384%20passing-brightgreen)]()
 [![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)]()
 
 **Documentation:** [anirbanmukherjee2709.github.io/pybenford](https://anirbanmukherjee2709.github.io/pybenford/), one page per test with worked examples.
@@ -144,7 +144,7 @@ result.test_name               # e.g. "first_digit"
 
 ## Demo Notebook
 
-A complete walkthrough of every test and visualization is available in [`examples/demo.ipynb`](https://github.com/anirbanmukherjee2709/pybenford/blob/main/examples/demo.ipynb). It runs against US Census county population data and shows the output of all 11 tests, 6 plot functions, and programmatic result access.
+A complete walkthrough of every test and visualization is available in [`examples/demo.ipynb`](https://github.com/anirbanmukherjee2709/pybenford/blob/main/examples/demo.ipynb). It runs against US Census county population data and shows the output of 11 tests (every test in the table below except the third digit test, plus the Digital Development Pattern), the drill-down and order-of-magnitude reports, 6 plot functions, and programmatic result access.
 
 
 ## Data Preparation
