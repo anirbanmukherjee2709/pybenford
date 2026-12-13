@@ -240,6 +240,30 @@ KS_critical = C / sqrt(N)
 
 Reject conformity if `D > KS_critical`.
 
+### 2.5 SSD — Sum of Squared Deviations (Kossovsky 2014, §38)
+
+**Formula** (Kossovsky p. 130), on the percent scale:
+```
+SSD = 10000 * sum((Po - Pe)^2)
+```
+`statistics.sum_squared_differences` returns the same sum on the proportion scale (without the 10,000 factor); `statistics.ssd_test` applies the scale and the bands.
+
+**Caveat** (p. 128): SSD is a distance, not a conformity test — "we are not seeking to measure compliance or conformity with Benford's Law". Kossovsky calls the cutoffs "arbitrary" (p. 132).
+
+**Distance bands** (p. 132). Strict bounds, following the text's "below" and "over":
+
+| pybenford method | Kossovsky's term | ideal | acceptable | marginal (our label) | non_benford |
+| --- | --- | --- | --- | --- | --- |
+| first_digit | first digits | < 2 | 2 to < 25 | 25 to 100 | > 100 |
+| second_digit | second order (unconditional) | < 2 | 2 to < 10 | 10 to 50 | > 50 |
+| first_two_digits | first-two-digits (FTD) | < 2 | 2 to < 10 | 10 to 50 | > 50 |
+| last_two_digits | last-two-digits (LTD) | < 4 | 4 to < 40 | 40 to 100 | > 100 |
+| third_digit, first_three_digits, second_order | no cutoffs given | not_applicable | | | |
+
+Kossovsky's "second order" is the unconditional second digit, not Nigrini's second-order test; those cutoffs never apply to `second_order()`.
+
+**Sampling floor** (our derivation, not a source threshold): for a sample of size N from an exact Benford distribution, `E[SSD] = 10000 * (1 - sum(Pe^2)) / N`. Reported as `TestResult.ssd_null_mean`.
+
 ---
 
 ## 3. Advanced Tests

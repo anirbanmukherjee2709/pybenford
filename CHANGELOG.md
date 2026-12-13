@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `TestResult.ssd`, `TestResult.ssd_band` and `TestResult.ssd_null_mean`:
+  Kossovsky's sum of squared deviations on the percent scale,
+  `10000 * sum((Po - Pe)**2)` (Kossovsky 2014, p. 130), its distance band
+  from p. 132 (`"ideal"`, `"acceptable"`, `"marginal"`, `"non_benford"`) for
+  the first, second, first-two and last-two digit tests, `"not_applicable"`
+  for the third digit, first-three digits and second-order tests, and the
+  expected SSD of a perfect Benford sample of the same size. SSD is a
+  distance, not a conformity test (p. 128). Bounds are strict
+- `statistics.ssd_test`, `statistics.SSDResult`, `statistics.SSDBand`
+- `constants.SSD_CUTOFFS`, `constants.SSD_SCALE`
+- Docs site page "SSD distance bands"
+
+### Changed
+
+- `TestResult.__str__` prints an SSD line after the MAD line, with the band
+  and the sampling floor
+- `plot_ordered_mantissas` parameter renamed from `result_or_data` to `result`
+- `statistics.sum_squared_differences` docstring states its proportion scale;
+  its result is unchanged
+
+### Removed
+
+- `data` argument of `plot_mantissa_arc` (deprecated in 0.2.1)
+- Raw-array input to `plot_ordered_mantissas` (deprecated in 0.2.1); it now
+  raises `TypeError`
+
 ## [0.2.2] - 2026-12-13
 
 Documentation and citation fixes only; no change to any computed result.

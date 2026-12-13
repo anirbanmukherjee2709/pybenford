@@ -67,3 +67,18 @@ class TestCensusRegression:
 
         assert df.distortion_factor == pytest.approx(-0.001881979793, rel=1e-9)
         assert df.z_statistic == pytest.approx(-0.1653344519, rel=1e-9)
+
+    def test_locked_ssd_bands(self) -> None:
+        """Kossovsky SSD (percent scale) and p. 132 bands; recorded for 0.3.0."""
+        ba = BenfordAnalysis(_load_county_populations())
+        expected = {
+            "first_digit": (1.978563417229, "ideal", 2.654410416321),
+            "second_digit": (4.046169171398, "acceptable", 2.858764409916),
+            "first_two_digits": (3.528366732982, "acceptable", 3.126686280795),
+            "last_two_digits": (3.254148618638, "ideal", 3.148854961832),
+        }
+        for method, (ssd, band, floor) in expected.items():
+            r = getattr(ba, method)()
+            assert r.ssd == pytest.approx(ssd, rel=1e-9), method
+            assert r.ssd_band == band, method
+            assert r.ssd_null_mean == pytest.approx(floor, rel=1e-9), method

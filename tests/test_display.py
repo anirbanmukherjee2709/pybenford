@@ -21,6 +21,9 @@ def _make_test_result(
     chi_significant: bool = False,
     ks_significant: bool = False,
     mad_conformity: str = "close_conformity",
+    ssd: float = 1.5,
+    ssd_band: str = "ideal",
+    ssd_null_mean: float = 9.27,
 ) -> TestResult:
     digits = np.arange(1, 1 + n_digits, dtype=np.int64)
     counts = np.full(n_digits, 100, dtype=np.int64)
@@ -49,6 +52,9 @@ def _make_test_result(
         mad_conformity=mad_conformity,
         n=n_digits * 100,
         alpha=0.05,
+        ssd=ssd,
+        ssd_band=ssd_band,
+        ssd_null_mean=ssd_null_mean,
     )
 
 
@@ -130,6 +136,39 @@ class TestTestResultStr:
         lines = s.split("\n")
         assert lines[0] == "=" * 55
         assert lines[-1] == "=" * 55
+
+    def test_ssd_line_present(self):
+        r = _make_test_result(ssd=1.98, ssd_band="ideal", ssd_null_mean=2.65)
+        assert " SSD:        1.98 — Ideal (floor 2.65)" in str(r).split("\n")
+
+    def test_ssd_line_follows_mad_line(self):
+        lines = str(_make_test_result()).split("\n")
+        mad_idx = next(i for i, ln in enumerate(lines) if ln.startswith(" MAD:"))
+        assert lines[mad_idx + 1].startswith(" SSD:")
+
+    def test_ssd_band_labels(self):
+        for band, label in [
+            ("ideal", "Ideal"),
+            ("acceptable", "Acceptable"),
+            ("marginal", "Marginal"),
+            ("non_benford", "Non-Benford"),
+            ("not_applicable", "N/A (no cutoff)"),
+        ]:
+            assert f"— {label} (floor" in str(_make_test_result(ssd_band=band))
+
+    def test_ssd_line_fits_width(self):
+        # Widest label and widest floor (n = 1 gives a floor below 10,000).
+        for band in ("non_benford", "not_applicable"):
+            r = _make_test_result(ssd=99999.99, ssd_band=band, ssd_null_mean=9999.99)
+            ssd_line = next(ln for ln in str(r).split("\n") if ln.startswith(" SSD:"))
+            assert len(ssd_line) <= 55, ssd_line
+
+    def test_ssd_na_label_for_third_digit(self):
+        from pybenford.core import BenfordAnalysis
+
+        rng = np.random.default_rng(1)
+        r = BenfordAnalysis(10 ** rng.uniform(1, 5, 2000)).third_digit()
+        assert "— N/A (no cutoff) (floor" in str(r)
 
 
 # ---------------------------------------------------------------------------

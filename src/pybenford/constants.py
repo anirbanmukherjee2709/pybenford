@@ -51,6 +51,8 @@ __all__ = [
     "MIN_SAMPLE_SIZE_RECOMMENDED",
     "NUM_BINS",
     "SECOND_DIGIT_PROBS",
+    "SSD_CUTOFFS",
+    "SSD_SCALE",
     "SUMMATION_EXPECTED",
     "THIRD_DIGIT_PROBS",
 ]
@@ -211,6 +213,26 @@ MAD is the preferred conformity measure because it does not scale with
 exhibit at large sample sizes (Nigrini §7, particularly for ``N >
 25,000``). No MAD thresholds exist for the last-two-digits test, which
 is a uniformity test rather than a Benford conformity test.
+"""
+
+
+# ---------------------------------------------------------------------------
+# Sum of Squared Deviations distance bands (Kossovsky 2014, §38)
+# ---------------------------------------------------------------------------
+
+SSD_SCALE: Final[float] = 10_000.0
+"""Kossovsky (2014) p. 130: SSD = 10000 * sum((Po - Pe)**2), i.e. on percents."""
+
+SSD_CUTOFFS: Final[dict[str, tuple[float, float, float]]] = {
+    "first": (2.0, 25.0, 100.0),
+    "second": (2.0, 10.0, 50.0),
+    "first_two": (2.0, 10.0, 50.0),
+    "last_two": (4.0, 40.0, 100.0),
+}
+"""(ideal_below, acceptable_below, non_benford_above), Kossovsky (2014) p. 132.
+
+Strict bounds, following the text's "below" and "over". "second" is the
+second digit (Kossovsky's "second order"), never Nigrini's second-order test.
 """
 
 

@@ -411,3 +411,76 @@ class TestLowExpectedCountWarning:
     def test_not_a_small_sample_warning(self) -> None:
         # Filters on SmallSampleWarning must not swallow (or escalate) it.
         assert not issubclass(LowExpectedCountWarning, SmallSampleWarning)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SSD distance bands (Kossovsky 2014)
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+class TestSSDFields:
+    _BANDED = ("first_digit", "second_digit", "first_two_digits", "last_two_digits")
+
+    @staticmethod
+    def _all_results(ba: BenfordAnalysis) -> list[TestResult]:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return [
+                ba.first_digit(),
+                ba.second_digit(),
+                ba.third_digit(),
+                ba.first_two_digits(),
+                ba.first_three_digits(),
+                ba.last_two_digits(),
+                ba.second_order(digits="first_two"),
+                ba.second_order(digits="first_three"),
+            ]
+
+    def test_all_methods_set_ssd_fields(self) -> None:
+        ba = BenfordAnalysis(_benford_data())
+        valid = {"ideal", "acceptable", "marginal", "non_benford"}
+        for r in self._all_results(ba):
+            assert isinstance(r.ssd, float)
+            assert isinstance(r.ssd_band, str)
+            assert isinstance(r.ssd_null_mean, float)
+            assert r.ssd >= 0.0
+            assert r.ssd_null_mean > 0.0
+            if r.test_name in self._BANDED:
+                assert r.ssd_band in valid
+            else:
+                assert r.ssd_band == "not_applicable"
+
+    def test_unbanded_tests_not_applicable(self) -> None:
+        ba = BenfordAnalysis(_benford_data())
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            assert ba.third_digit().ssd_band == "not_applicable"
+            assert ba.first_three_digits().ssd_band == "not_applicable"
+            assert ba.second_order(digits="first_two").ssd_band == "not_applicable"
+            assert ba.second_order(digits="first_three").ssd_band == "not_applicable"
+
+    def test_ssd_formula_on_own_arrays(self) -> None:
+        ba = BenfordAnalysis(_benford_data())
+        for r in self._all_results(ba):
+            assert r.ssd == pytest.approx(10_000 * np.sum((r.observed - r.expected) ** 2))
+
+    def test_null_mean_formula(self) -> None:
+        ba = BenfordAnalysis(_benford_data())
+        for r in self._all_results(ba):
+            assert r.ssd_null_mean == pytest.approx(10_000 * (1.0 - np.sum(r.expected**2)) / r.n)
+
+    def test_null_mean_matches_multinomial_simulation(self) -> None:
+        rng = np.random.default_rng(0)
+        pe = first_digit_distribution()
+        n = 1000
+        counts = rng.multinomial(n, pe, size=20_000)
+        sim = 10_000 * np.sum((counts / n - pe) ** 2, axis=1)
+        floor = 10_000 * (1.0 - np.sum(pe**2)) / n
+        assert float(np.mean(sim)) == pytest.approx(floor, rel=0.02)
+
+    def test_first_digit_band_matches_value(self) -> None:
+        # Concentrated data: all ones -> far from Benford.
+        ba = BenfordAnalysis([1.0, 10.0, 100.0, 1000.0] * 300)
+        r = ba.first_digit()
+        assert r.ssd > 100.0
+        assert r.ssd_band == "non_benford"

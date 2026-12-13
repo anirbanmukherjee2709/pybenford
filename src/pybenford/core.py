@@ -28,6 +28,7 @@ from pybenford.constants import (
     MIN_EXPECTED_CELL_COUNT,
     MIN_SAMPLE_SIZE_FIRST_TWO,
     MIN_SAMPLE_SIZE_RECOMMENDED,
+    SSD_SCALE,
 )
 from pybenford.digits import (
     extract_first_digit,
@@ -48,11 +49,13 @@ from pybenford.statistics import (
     DigitTest,
     DistortionResult,
     MantissaArcResult,
+    SSDKey,
     chi_square_test,
     distortion_factor_test,
     ks_test,
     mad_test,
     mantissa_arc_test,
+    ssd_test,
     z_significant,
     z_statistic,
 )
@@ -116,12 +119,33 @@ _MAD_CONFORMITY_MAP: dict[str, str] = {
     "not_applicable": "N/A (no threshold defined)",
 }
 
+_SSD_BAND_MAP: dict[str, str] = {
+    "ideal": "Ideal",
+    "acceptable": "Acceptable",
+    "marginal": "Marginal",
+    "non_benford": "Non-Benford",
+    "not_applicable": "N/A (no cutoff)",
+}
+
 _WIDTH = 55
 
 
 @dataclass(frozen=True)
 class TestResult:
-    """Complete result of a Benford digit test."""
+    """Complete result of a Benford digit test.
+
+    ``ssd`` is Kossovsky's Sum of Squared Deviations on the percent scale,
+    ``10000 * sum((observed - expected) ** 2)`` (Kossovsky 2014, p. 130).
+    ``ssd_band`` is its distance band from p. 132 (``"ideal"``,
+    ``"acceptable"``, ``"marginal"``, ``"non_benford"``) for the first,
+    second, first-two and last-two digit tests, and ``"not_applicable"``
+    for the third-digit, first-three-digits and second-order tests, for
+    which the texts give no cutoffs. SSD is a distance, not a conformity
+    test (p. 128). ``ssd_null_mean`` is the expected SSD of a sample of
+    size ``n`` drawn from the exact expected distribution,
+    ``10000 * (1 - sum(expected ** 2)) / n``: an SSD near this floor is
+    what sampling noise alone produces.
+    """
 
     test_name: str
     digits: NDArray[np.int64]
@@ -140,6 +164,9 @@ class TestResult:
     mad_conformity: str
     n: int
     alpha: float
+    ssd: float
+    ssd_band: str
+    ssd_null_mean: float
 
     def __str__(self) -> str:
         w = _WIDTH
@@ -178,6 +205,8 @@ class TestResult:
         lines.append(sep)
         mad_label = _MAD_CONFORMITY_MAP.get(self.mad_conformity, self.mad_conformity)
         lines.append(f" MAD:        {self.mad:.4f} — {mad_label}")
+        ssd_label = _SSD_BAND_MAP.get(self.ssd_band, self.ssd_band)
+        lines.append(f" SSD:        {self.ssd:.2f} — {ssd_label} (floor {self.ssd_null_mean:.2f})")
         chi_verdict = "Pass" if not self.chi_square_significant else "FAIL"
         lines.append(
             f" Chi-Square: {self.chi_square:.4f}"
@@ -321,10 +350,18 @@ class BenfordAnalysis:
         digit_range: NDArray[np.int64],
         expected: NDArray[np.float64],
         digit_test: DigitTest | None,
+        ssd_key: SSDKey | None,
         alpha: float,
         warn_min_n: int | None = None,
     ) -> TestResult:
-        """Shared implementation for every digit-level test."""
+        """Shared implementation for every digit-level test.
+
+        *ssd_key* selects the Kossovsky (2014) p. 132 SSD cutoffs; ``None``
+        computes the SSD value with band ``"not_applicable"``. It is passed
+        explicitly by each caller, never derived from *digit_test*: the
+        second-order test uses ``DigitTest.FIRST_TWO`` for MAD but has no
+        SSD cutoffs.
+        """
         freq = digit_counts(data, extractor, digit_range)
         if warn_min_n is not None and freq.total < warn_min_n:
             warnings.warn(
@@ -363,6 +400,15 @@ class BenfordAnalysis:
             mad_val = float(np.sum(np.abs(obs - expected)) / k)
             mad_conf = "not_applicable"
 
+        if ssd_key is not None:
+            ssd_res = ssd_test(obs, expected, ssd_key)
+            ssd_val = ssd_res.ssd
+            ssd_band = ssd_res.band.value
+        else:
+            ssd_val = float(SSD_SCALE * np.sum((obs - expected) ** 2))
+            ssd_band = "not_applicable"
+        ssd_null_mean = float(SSD_SCALE * (1.0 - np.sum(expected**2)) / n)
+
         return TestResult(
             test_name=test_name,
             digits=freq.digits,
@@ -381,6 +427,9 @@ class BenfordAnalysis:
             mad_conformity=mad_conf,
             n=n,
             alpha=alpha,
+            ssd=ssd_val,
+            ssd_band=ssd_band,
+            ssd_null_mean=ssd_null_mean,
         )
 
     # ── public digit tests ─────────────────────────────────────────────
@@ -394,6 +443,7 @@ class BenfordAnalysis:
             digit_range=np.arange(1, 10, dtype=np.int64),
             expected=first_digit_distribution(),
             digit_test=DigitTest.FIRST,
+            ssd_key="first",
             alpha=alpha,
         )
 
@@ -406,6 +456,7 @@ class BenfordAnalysis:
             digit_range=np.arange(0, 10, dtype=np.int64),
             expected=second_digit_distribution(),
             digit_test=DigitTest.SECOND,
+            ssd_key="second",
             alpha=alpha,
         )
 
@@ -418,6 +469,7 @@ class BenfordAnalysis:
             digit_range=np.arange(0, 10, dtype=np.int64),
             expected=third_digit_distribution(),
             digit_test=None,
+            ssd_key=None,
             alpha=alpha,
         )
 
@@ -430,6 +482,7 @@ class BenfordAnalysis:
             digit_range=np.arange(10, 100, dtype=np.int64),
             expected=first_two_digits_distribution(),
             digit_test=DigitTest.FIRST_TWO,
+            ssd_key="first_two",
             alpha=alpha,
             warn_min_n=MIN_SAMPLE_SIZE_FIRST_TWO,
         )
@@ -443,6 +496,7 @@ class BenfordAnalysis:
             digit_range=np.arange(100, 1000, dtype=np.int64),
             expected=first_three_digits_distribution(),
             digit_test=DigitTest.FIRST_THREE,
+            ssd_key=None,
             alpha=alpha,
             warn_min_n=MIN_SAMPLE_SIZE_FIRST_TWO,
         )
@@ -456,6 +510,7 @@ class BenfordAnalysis:
             digit_range=np.arange(0, 100, dtype=np.int64),
             expected=np.full(100, LAST_TWO_DIGITS_EXPECTED, dtype=np.float64),
             digit_test=None,
+            ssd_key="last_two",
             alpha=alpha,
         )
 
@@ -476,6 +531,7 @@ class BenfordAnalysis:
                 digit_range=np.arange(10, 100, dtype=np.int64),
                 expected=first_two_digits_distribution(),
                 digit_test=DigitTest.FIRST_TWO,
+                ssd_key=None,
                 alpha=alpha,
                 warn_min_n=MIN_SAMPLE_SIZE_FIRST_TWO,
             )
@@ -486,6 +542,7 @@ class BenfordAnalysis:
             digit_range=np.arange(100, 1000, dtype=np.int64),
             expected=first_three_digits_distribution(),
             digit_test=DigitTest.FIRST_THREE,
+            ssd_key=None,
             alpha=alpha,
             warn_min_n=MIN_SAMPLE_SIZE_FIRST_TWO,
         )

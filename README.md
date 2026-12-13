@@ -15,6 +15,7 @@ Professional-grade Benford's Law analysis toolkit for forensic accounting, audit
 Existing Benford's Law packages on PyPI cover first-digit chi-square and not much else. Most are unmaintained. `pybenford` implements the complete Nigrini forensic accounting workflow from *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection* (Nigrini, 2012):
 
 - MAD conformity classification with Nigrini's empirical thresholds (close, acceptable, marginally acceptable, nonconformity)
+- SSD (sum of squared deviations) distance bands from Kossovsky (2014), with the sampling floor for the sample size
 - Distortion factor model for detecting overstatement vs. understatement
 - Second-order test on differences of sorted values
 - Summation test with uniform 1/90 expectation
@@ -81,6 +82,7 @@ print(BenfordAnalysis(data).first_digit())
      9    151    4.80%     4.58%      0.57
 -------------------------------------------------------
  MAD:        0.0036 — Close Conformity
+ SSD:        1.98 — Ideal (floor 2.65)
  Chi-Square: 5.6231  (critical: 15.5073) — Pass
  KS:         0.0098  (critical: 0.0242)  — Pass
 =======================================================
@@ -106,6 +108,7 @@ print(BenfordAnalysis(data).first_two_digits())
     76      8    0.25%     0.57%      2.22  *
 -------------------------------------------------------
  MAD:        0.0016 — Acceptable Conformity
+ SSD:        3.53 — Acceptable (floor 3.13)
  Chi-Square: 111.1969  (critical: 112.0220) — Pass
  KS:         0.0118  (critical: 0.0242)  — Pass
 =======================================================
@@ -118,6 +121,9 @@ result = analysis.first_digit()
 
 result.mad                     # 0.0036
 result.mad_conformity          # "close_conformity"
+result.ssd                     # 1.98 (Kossovsky's percent scale)
+result.ssd_band                # "ideal"
+result.ssd_null_mean           # 2.65 (sampling floor)
 result.chi_square              # 5.6231
 result.chi_square_significant  # False
 result.ks_statistic            # 0.0098
@@ -171,6 +177,8 @@ from pybenford.visualization import plot_z_scores
 fig, ax = plot_z_scores(result, critical_value=1.96)
 ```
 
+The mantissa plots take only a `MantissaArcResult`: the old `data` argument of `plot_mantissa_arc` and raw-array input to `plot_ordered_mantissas` were removed in 0.3.0.
+
 ## Available Tests
 
 | Method | Description | Reference |
@@ -195,6 +203,7 @@ Each digit test result includes:
 - Chi-square goodness-of-fit with critical value
 - Kolmogorov-Smirnov statistic with critical value
 - MAD (Mean Absolute Deviation) with Nigrini's conformity classification
+- SSD (Sum of Squared Deviations) with Kossovsky's distance band and its sampling floor
 - Per-bin significance flags at configurable alpha
 
 ### MAD Conformity Thresholds
@@ -207,6 +216,21 @@ MAD is the preferred conformity measure because chi-square and KS become overly 
 | Second digit | ≤ 0.008 | ≤ 0.010 | ≤ 0.012 | > 0.012 |
 | First two digits | ≤ 0.0012 | ≤ 0.0018 | ≤ 0.0022 | > 0.0022 |
 | First three digits | ≤ 0.00036 | ≤ 0.00044 | ≤ 0.00050 | > 0.00050 |
+
+### SSD Distance Bands
+
+SSD is Kossovsky's sum of squared deviations on the percent scale, `SSD = 10000 * sum((Po - Pe)^2)` (Kossovsky 2014, p. 130). It is a distance, not a conformity test (p. 128). The bands are from p. 132; "marginal" is pybenford's label for the band Kossovsky leaves unnamed.
+
+| Test | Ideal | Acceptable | Marginal | Non-Benford |
+|------|-------|------------|----------|-------------|
+| First digit | < 2 | 2 to < 25 | 25 to 100 | > 100 |
+| Second digit | < 2 | 2 to < 10 | 10 to 50 | > 50 |
+| First two digits | < 2 | 2 to < 10 | 10 to 50 | > 50 |
+| Last two digits | < 4 | 4 to < 40 | 40 to 100 | > 100 |
+
+Bounds are strict, following the text's "below" and "over": an SSD of exactly 2.0 on the first digit is acceptable, and exactly 100.0 is marginal (unlike MAD's inclusive bounds). The third digit, first-three digits and second-order tests have no published cutoffs and report `ssd_band == "not_applicable"`.
+
+Even a perfect Benford sample has an expected SSD of `10000 * (1 - sum(Pe^2)) / N` (reported as `ssd_null_mean` and printed as the floor), so with fewer than a few thousand records even perfect Benford data is expected to land above the "ideal" cutoff.
 
 ## References
 

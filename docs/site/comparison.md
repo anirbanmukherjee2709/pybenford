@@ -102,6 +102,7 @@ Checked against the source code of the versions above.
 | K-S | Nigrini's, on cumulative proportions | Nigrini's, on cumulative proportions | `scipy.stats.ks_2samp` on the observed and expected count vectors |
 | MAD with Nigrini's conformity bands | first, second, first-two and first-three digits | first, second, first-two and first-three digits | first-two digits only; other tests are labelled from Excess MAD |
 | Excess MAD | no | no | yes |
+| Kossovsky's SSD distance bands | first, second, first-two and last-two digits; SSD value only for the other digit tests | no | no |
 | MSE, Bhattacharyya, Kullback-Leibler | no | yes | no |
 | Rolling MAD and MSE | no | yes | no |
 | Fisher-combined p-value | no | no | yes, chi-square with K-S |
