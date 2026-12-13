@@ -116,12 +116,12 @@ All results are also accessible programmatically:
 ```python
 result = analysis.first_digit()
 
-result.mad                     # 0.0034
-result.mad_conformity          # "close"
-result.chi_square              # 4.6922
+result.mad                     # 0.0036
+result.mad_conformity          # "close_conformity"
+result.chi_square              # 5.6231
 result.chi_square_significant  # False
-result.ks_statistic            # 0.0083
-result.ks_critical             # 0.0240
+result.ks_statistic            # 0.0098
+result.ks_critical             # 0.0242
 result.z_scores                # array of per-digit Z-scores
 result.significant_flags       # bool array of flagged digits
 result.observed                # array of observed proportions
@@ -130,7 +130,7 @@ result.digits                  # array of digit labels
 result.counts                  # array of raw counts
 result.n                       # number of records analyzed
 result.alpha                   # significance level used
-result.test_name               # e.g. "First Digit Test"
+result.test_name               # e.g. "first_digit"
 ```
 
 ## Demo Notebook
@@ -175,17 +175,17 @@ fig, ax = plot_z_scores(result, critical_value=1.96)
 
 | Method | Description | Reference |
 |--------|-------------|-----------|
-| `first_digit()` | First significant digit (1-9) | Nigrini Ch. 5 |
-| `second_digit()` | Second significant digit (0-9) | Nigrini Ch. 5 |
-| `third_digit()` | Third significant digit (0-9) | Nigrini Ch. 5 |
-| `first_two_digits()` | First two digits (10-99) | Nigrini Ch. 5 |
-| `first_three_digits()` | First three digits (100-999) | Nigrini Ch. 5 |
-| `last_two_digits()` | Last two digits (00-99), uniform expected | Nigrini Ch. 5 |
-| `second_order()` | Digit test on sorted differences | Nigrini Ch. 6 |
+| `first_digit()` | First significant digit (1-9) | Nigrini Ch. 4 |
+| `second_digit()` | Second significant digit (0-9) | Nigrini Ch. 4 |
+| `third_digit()` | Third significant digit (0-9) | Nigrini Ch. 1 (Table 1.2) |
+| `first_two_digits()` | First two digits (10-99) | Nigrini Ch. 4 |
+| `first_three_digits()` | First three digits (100-999) | Nigrini Ch. 7 (Table 7.1) |
+| `last_two_digits()` | Last two digits (00-99), uniform expected | Nigrini Ch. 6 |
+| `second_order()` | Digit test on sorted differences | Nigrini Ch. 5 |
 | `summation()` | Sum proportions vs. uniform 1/90 | Nigrini Ch. 5 |
 | `distortion_factor()` | Overstatement/understatement detection | Nigrini Ch. 6 |
 | `mantissa_arc()` | Uniformity of mantissas on unit circle | Nigrini Ch. 7 |
-| `number_duplication()` | Most frequently duplicated values | Nigrini Ch. 5 |
+| `number_duplication()` | Most frequently duplicated values | Nigrini Ch. 6 |
 
 ## Statistical Measures
 

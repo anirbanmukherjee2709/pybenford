@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-13
+
+Documentation and citation fixes only; no change to any computed result.
+
+### Fixed
+
+- README programmatic-access example now shows the values a real run on the
+  3,144 county records returns: `mad` 0.0036, `mad_conformity`
+  `"close_conformity"`, `chi_square` 5.6231, `ks_statistic` 0.0098,
+  `ks_critical` 0.0242, `test_name` `"first_digit"` (the block had stale
+  values that disagreed with the `print()` output above it)
+- README "Available Tests" table now cites the correct Nigrini (2012)
+  chapters: first, second and first-two digits are Ch. 4; second-order is
+  Ch. 5; last-two digits and number duplication are Ch. 6; third-digit
+  proportions are Ch. 1 (Table 1.2); first-three digits MAD bands are
+  Ch. 7 (Table 7.1)
+- `MIN_EXPECTED_CELL_COUNT` citation corrected to Nigrini (2012) Ch. 1,
+  p. 21 (the 0.2.1 entry below says p. 20)
+
 ## [0.2.1] - 2026-12-12
 
 ### Added
