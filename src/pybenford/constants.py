@@ -262,6 +262,6 @@ near-perfect conformity. The MAD-based conformity assessment in
 MIN_EXPECTED_CELL_COUNT: Final[int] = 5
 """Smallest expected count per cell for a reliable chi-square test.
 
-Nigrini (2012) Ch. 1, p. 20: "The usual requirement is that the expected
+Nigrini (2012) Ch. 1, p. 21: "The usual requirement is that the expected
 cell count is at least 5."
 """

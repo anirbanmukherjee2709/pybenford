@@ -386,7 +386,7 @@ class TestSmallSampleWarnings:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Low expected chi-square cell counts (Nigrini Ch. 1, p. 20)
+# Low expected chi-square cell counts (Nigrini Ch. 1, p. 21)
 # ═══════════════════════════════════════════════════════════════════════════
 
 
