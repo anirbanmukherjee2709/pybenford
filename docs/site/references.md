@@ -1,3 +1,9 @@
+---
+myst:
+  html_meta:
+    description: "References behind pybenford's Benford's Law tests: Nigrini (2012), Alexander (2009), Drake and Nigrini (2000), Fleiss (1981), Miller (2015), Kossovsky (2014)."
+---
+
 # References
 
 - Nigrini, M.J. (2012). *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection*. Wiley. The primary reference for every test in pybenford.

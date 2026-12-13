@@ -1,6 +1,7 @@
 ---
 myst:
   html_meta:
+    google-site-verification: "-YRPFOJZLtvXFSaI1Arohi2kSV6MDedOtvQpVL3pQf8"
     description: "pybenford: Benford's Law analysis in Python for forensic accounting, auditing and fraud detection. Nigrini's digit tests, MAD conformity and plots."
 ---
 

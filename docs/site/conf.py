@@ -44,3 +44,6 @@ html_theme_options = {
     "source_directory": "docs/site/",
 }
 sitemap_url_scheme = "{link}"
+# search.html is noindex and genindex has no content of its own; listing them
+# in the sitemap makes Search Console report errors.
+sitemap_excludes = ["search.html", "genindex.html"]
