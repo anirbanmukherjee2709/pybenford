@@ -441,3 +441,63 @@ class TestMagnitudeResultStr:
             assert lines[0] == "=" * 55
             assert lines[-1] == "=" * 55
             assert max(len(ln) for ln in lines) <= 55
+
+
+# ---------------------------------------------------------------------------
+# DevelopmentResult.__str__
+# ---------------------------------------------------------------------------
+
+
+class TestDevelopmentResultStr:
+    @staticmethod
+    def _make(order: int = 1, counts: list[int] | None = None, k0: int = 1) -> object:
+        from pybenford.core import DevelopmentResult
+
+        counts = counts or [2, 34, 701, 1786, 571, 50]
+        n = len(counts)
+        included = np.array([False] + [True] * (n - 1))
+        return DevelopmentResult(
+            order=order,
+            interval_lows=10.0 ** np.arange(k0, k0 + n, dtype=np.float64),
+            counts=np.array(counts, dtype=np.int64),
+            included=included,
+            es=np.full(n - 1, -100.0),
+            spd=np.full(n - 1, -20.85),
+            es_left=-144.18,
+            es_right=141.52,
+            spd_left=-19.58,
+            spd_right=17.84,
+            es_abs_sum=999.99,
+            spd_abs_sum=99.99,
+            endpoints_pass_es=True,
+            endpoints_pass_spd=False,
+            spread_pass_es=True,
+            spread_pass_spd=False,
+        )
+
+    def test_first_order_labels(self):
+        s = str(self._make(order=1))
+        assert "Digital Development Pattern  (first digit, L=5)" in s
+        assert "ES12" in s
+        assert "Test I (endpoints):   ES12 Pass   SPD Fail" in s
+        assert "Test II (spread):     ES12 Pass   SPD Fail" in s
+        assert "dropped" in s
+        assert "Author's empirical thresholds (Kossovsky 2014, p. 159)" in s
+
+    def test_second_order_labels(self):
+        s = str(self._make(order=2))
+        assert "(second digit, L=5)" in s
+        assert "Test III (endpoints): ES04 Pass   SPD2 Fail" in s
+        assert "Test IV (spread):     ES04 Pass   SPD2 Fail" in s
+        assert "p. 161)" in s
+
+    def test_fits_width(self):
+        for r in (
+            self._make(order=1),
+            self._make(order=2),
+            self._make(counts=[5, 1_000_000_000, 999_999_999], k0=-10),
+        ):
+            lines = str(r).split("\n")
+            assert lines[0] == "=" * 55
+            assert lines[-1] == "=" * 55
+            assert max(len(ln) for ln in lines) <= 55, max(lines, key=len)

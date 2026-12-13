@@ -644,3 +644,147 @@ class TestMagnitude:
         assert neg.oom == pytest.approx(2.0)
         allm = BenfordAnalysis(data).magnitude()
         assert allm.oom == pytest.approx(np.log10(50_000.0) - np.log10(5.0))
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Digital Development Pattern (Kossovsky 2014, Ch. 43)
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+def _spread(low: float, count: int, seed: int) -> np.ndarray:  # type: ignore[type-arg]
+    """``count`` log-uniform values in ``[low, 10 * low)``."""
+    rng = np.random.default_rng(seed)
+    return low * 10.0 ** rng.uniform(0.0, 0.999, count)
+
+
+class TestDigitalDevelopment:
+    def test_regression_helper_p152(self) -> None:
+        from pybenford.core import _regression_endpoints
+
+        es12 = np.array([-25.5, -34.4, -11.2, 9.3, 18.6, 32.8])
+        left, right = _regression_endpoints(np.arange(1.0, 7.0), es12, 6)
+        assert left == pytest.approx(-35.3, abs=0.5)
+        assert right == pytest.approx(32.2, abs=0.5)
+
+    def test_regression_helper_p162(self) -> None:
+        from pybenford.core import _regression_endpoints
+
+        es04 = np.array([-3.6, -2.7, 2.8, 5.1, 12.7])
+        left, right = _regression_endpoints(np.arange(1.0, 6.0), es04, 5)
+        assert left == pytest.approx(-5.3, abs=0.5)
+        assert right == pytest.approx(10.7, abs=0.5)
+        assert float(np.sum(np.abs(es04))) == pytest.approx(26.9, abs=0.05)
+
+    def test_edge_rule_drops_009_keeps_011_percent(self) -> None:
+        data = np.concatenate(
+            [
+                _spread(1.0, 9, 1),  # 0.09% at the left edge: dropped
+                _spread(10.0, 3000, 2),
+                _spread(100.0, 4000, 3),
+                _spread(1000.0, 2980, 4),
+                _spread(10_000.0, 11, 5),  # 0.11% at the right edge: kept
+            ]
+        )
+        assert data.size == 10_000
+        r = BenfordAnalysis(data).digital_development()
+        np.testing.assert_array_equal(r.interval_lows, [1.0, 10.0, 100.0, 1000.0, 10_000.0])
+        np.testing.assert_array_equal(r.counts, [9, 3000, 4000, 2980, 11])
+        np.testing.assert_array_equal(r.included, [False, True, True, True, True])
+        assert r.es.size == 4
+        assert r.spd.size == 4
+
+    def test_edge_rule_repeats_inward(self) -> None:
+        data = np.concatenate(
+            [
+                _spread(1.0, 5, 1),
+                _spread(10.0, 5, 2),  # also below 0.1%: dropped too
+                _spread(100.0, 5000, 3),
+                _spread(1000.0, 4990, 4),
+            ]
+        )
+        r = BenfordAnalysis(data).digital_development()
+        np.testing.assert_array_equal(r.included, [False, False, True, True])
+
+    def test_edge_rule_drops_right_edge(self) -> None:
+        data = np.concatenate(
+            [
+                _spread(10.0, 5000, 1),
+                _spread(100.0, 4990, 2),
+                _spread(1000.0, 4, 3),
+                _spread(10_000.0, 6, 4),  # both right-edge intervals below 0.1%
+            ]
+        )
+        r = BenfordAnalysis(data).digital_development()
+        np.testing.assert_array_equal(r.included, [True, True, False, False])
+
+    def test_power_of_ten_lands_in_interval_it_starts(self) -> None:
+        data = np.concatenate([np.full(50, 1000.0), np.full(50, 999.0), np.full(50, 100.0)])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SmallSampleWarning)
+            r = BenfordAnalysis(data).digital_development()
+        np.testing.assert_array_equal(r.interval_lows, [100.0, 1000.0])
+        np.testing.assert_array_equal(r.counts, [100, 50])
+
+    def test_fewer_than_two_intervals_raises(self) -> None:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SmallSampleWarning)
+            ba = BenfordAnalysis(_spread(100.0, 500, 1))
+        with pytest.raises(ValueError, match="at least 2 intervals"):
+            ba.digital_development()
+
+    def test_exactly_two_intervals_allowed(self) -> None:
+        r = BenfordAnalysis(
+            np.concatenate([_spread(10.0, 600, 1), _spread(100.0, 600, 2)])
+        ).digital_development()
+        assert r.es.size == 2
+        # Two points: the line passes through both.
+        assert r.es_left == pytest.approx(r.es[0])
+        assert r.es_right == pytest.approx(r.es[1])
+
+    def test_empty_interior_interval_warns_and_keeps_slot(self) -> None:
+        data = np.concatenate([_spread(10.0, 600, 1), _spread(1000.0, 600, 2)])
+        ba = BenfordAnalysis(data)
+        with pytest.warns(UserWarning, match=r"empty interior interval.*\[10\^2, 10\^3\)"):
+            r = ba.digital_development()
+        np.testing.assert_array_equal(r.interval_lows, [10.0, 1000.0])
+        assert r.es.size == 2
+        # Indices 1 and 3 with L = 3: the line through both points, read at 1 and 3.
+        assert r.es_left == pytest.approx(r.es[0])
+        assert r.es_right == pytest.approx(r.es[1])
+        assert "L=3" in str(r)
+
+    def test_invalid_order_raises(self) -> None:
+        ba = BenfordAnalysis(_benford_data())
+        with pytest.raises(ValueError, match="order must be 1 or 2"):
+            ba.digital_development(order=3)  # type: ignore[arg-type]
+
+    def test_skew_definitions(self) -> None:
+        r1 = BenfordAnalysis(_benford_data(20_000)).digital_development(order=1)
+        r2 = BenfordAnalysis(_benford_data(20_000)).digital_development(order=2)
+        assert r1.order == 1
+        assert r2.order == 2
+        # Hand computation for the first included interval, order 1.
+        data = BenfordAnalysis(_benford_data(20_000)).clean_data
+        first = data[(data >= 10.0) & (data < 100.0)]
+        d1 = np.floor(first / 10.0).astype(int)
+        obs = np.bincount(d1, minlength=10)[1:10] / first.size
+        pe = first_digit_distribution()
+        es = 100.0 * (obs[:2].sum() - pe[:2].sum())
+        rel = (obs - pe) / pe
+        spd = rel[:2].sum() - rel[2:].sum()
+        assert r1.es[0] == pytest.approx(es)
+        assert r1.spd[0] == pytest.approx(spd)
+
+    def test_flags_follow_cutoffs(self) -> None:
+        from pybenford.constants import DDP_CUTOFFS
+
+        # Benford-like data: every interval conforms, no development pattern.
+        r = BenfordAnalysis(_benford_data(20_000)).digital_development()
+        cut = DDP_CUTOFFS[1]
+        assert r.endpoints_pass_es == (
+            r.es_left < cut["es_left"][0] and r.es_right > cut["es_right"][0]
+        )
+        assert r.spread_pass_es == (r.es_abs_sum > cut["es_abs_sum"][0])
+        assert r.spread_pass_spd == (r.spd_abs_sum > cut["spd_abs_sum"][0])
+        assert not r.endpoints_pass_es
+        assert not r.spread_pass_es

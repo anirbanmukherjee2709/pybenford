@@ -23,6 +23,7 @@ Existing Benford's Law packages on PyPI cover first-digit chi-square and not muc
 - Number duplication analysis
 - Record drill-down: the input positions and original values behind any digit or digit combination
 - Order-of-magnitude report (Kossovsky's OOM and OMV), information only
+- Kossovsky's Digital Development Pattern test on the first and second digits
 - All standard digit tests: first, second, third, first-two, first-three, last-two
 - Z-statistic with Fleiss continuity correction, chi-square, Kolmogorov-Smirnov
 - Publication-quality matplotlib visualizations
@@ -239,6 +240,45 @@ print(BenfordAnalysis(data).magnitude())
  simulations (p. 274). Information only.
 =======================================================
 ```
+
+## Digital Development Pattern
+
+`digital_development(order=1)` runs Kossovsky's (2014, Ch. 43) Digital Development Pattern test. The data are split at integral powers of ten and each interval's digit distribution is measured on its own (p. 149). Real-life data usually develop from a skew toward high digits in their lowest intervals to a skew toward low digits in their highest. The skew is measured as ES12 (first digits 1 and 2 against Benford, p. 150) and SPD (p. 155), regressed on the interval index, and read at both ends (pp. 151-153). Edge intervals holding less than 0.1% of the data are dropped (p. 150). `order=2` runs the second-digit version with ES04 and SPD2 (pp. 160-161).
+
+```python
+print(BenfordAnalysis(data).digital_development())
+```
+
+```
+=======================================================
+  Digital Development Pattern  (first digit, L=5)
+=======================================================
+ Interval               Count   Share     ES12      SPD
+ [10^1, 10^2)               2   0.06%  dropped
+ [10^2, 10^3)              34   1.08%   -44.77   -10.21
+ [10^3, 10^4)             701  22.30%   -26.17    -5.92
+ [10^4, 10^5)           1,786  56.81%     6.04     1.55
+ [10^5, 10^6)             571  18.16%    17.96     3.25
+ [10^6, 10^7)              50   1.59%    40.29     6.97
+-------------------------------------------------------
+                     Left    Right   Sum |x|
+ ES12              -44.18   +41.52    135.23
+ SPD                -9.58    +7.84     27.91
+-------------------------------------------------------
+ Test I (endpoints):   ES12 Pass   SPD Pass
+ Test II (spread):     ES12 Pass   SPD Pass
+ Author's empirical thresholds (Kossovsky 2014, p. 159)
+=======================================================
+```
+
+| Order | Test | ES rule | SPD rule | Page |
+|-------|------|---------|----------|------|
+| First digit | I (endpoints) | ES12(left) < −25% and ES12(right) > +25% | SPD(left) < −4 and SPD(right) > +5 | 159 |
+| First digit | II (spread) | Σ\|ES12\| > 110% | Σ\|SPD\| > 18 | 159 |
+| Second digit | III (endpoints) | ES04(left) < −2% and ES04(right) > +6% | SPD2(left) < −1.0 and SPD2(right) > +1.0 | 161 |
+| Second digit | IV (spread) | Σ\|ES04\| > 15% | Σ\|SPD2\| > 3 | 161 |
+
+All thresholds are the author's empirical ones, "based on the studies and careful observations of actual results from a diverse set of real-life random data performed by the author" (p. 152). Test II and IV sums grow with the number of intervals, and the source makes no adjustment for it.
 
 ## Statistical Measures
 

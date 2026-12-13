@@ -25,6 +25,8 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.stats import chi2 as _chi2_dist
 
 from pybenford.constants import (
+    DDP_CUTOFFS,
+    DDP_EDGE_SHARE,
     LAST_TWO_DIGITS_EXPECTED,
     MIN_EXPECTED_CELL_COUNT,
     MIN_SAMPLE_SIZE_FIRST_TWO,
@@ -32,6 +34,7 @@ from pybenford.constants import (
     SSD_SCALE,
 )
 from pybenford.digits import (
+    _significand,
     extract_first_digit,
     extract_first_three_digits,
     extract_first_two_digits,
@@ -76,6 +79,7 @@ from pybenford.utils import (
 
 __all__ = [
     "BenfordAnalysis",
+    "DevelopmentResult",
     "DrillDownResult",
     "DrillTest",
     "LowExpectedCountWarning",
@@ -352,6 +356,126 @@ class MagnitudeResult:
         )
         lines.append(border)
         return "\n".join(lines)
+
+
+_DDP_LABELS: dict[int, tuple[str, str, str, str, str]] = {
+    # order: (digit name, ES name, SPD name, endpoints test, spread test)
+    1: ("first digit", "ES12", "SPD", "Test I", "Test II"),
+    2: ("second digit", "ES04", "SPD2", "Test III", "Test IV"),
+}
+
+
+def _interval_label(low: float) -> str:
+    k = int(np.rint(np.log10(low)))
+    return f"[10^{k}, 10^{k + 1})"
+
+
+@dataclass(frozen=True)
+class DevelopmentResult:
+    """Kossovsky's Digital Development Pattern (Kossovsky 2014, Ch. 43).
+
+    The data are split at integral powers of ten; ``interval_lows`` holds
+    ``10**k`` for every interval ``[10**k, 10**(k+1))`` that has data, with
+    its record ``counts``. ``included`` is False for edge intervals dropped
+    by the 0.1% rule. ``es`` (ES12 or ES04, in percent) and ``spd`` (SPD or
+    SPD2) have one entry per included interval. ``es_left``/``es_right``
+    and ``spd_left``/``spd_right`` are the regression-line values at the
+    first and last interval; ``es_abs_sum`` and ``spd_abs_sum`` are the sums
+    of absolute values. The four ``*_pass_*`` flags apply the author's
+    empirical thresholds in :data:`~pybenford.constants.DDP_CUTOFFS`
+    (Tests I and II for ``order == 1``, Tests III and IV for ``order == 2``);
+    a pass means the data show the development pattern.
+    """
+
+    order: int
+    interval_lows: NDArray[np.float64]
+    counts: NDArray[np.int64]
+    included: NDArray[np.bool_]
+    es: NDArray[np.float64]
+    spd: NDArray[np.float64]
+    es_left: float
+    es_right: float
+    spd_left: float
+    spd_right: float
+    es_abs_sum: float
+    spd_abs_sum: float
+    endpoints_pass_es: bool
+    endpoints_pass_spd: bool
+    spread_pass_es: bool
+    spread_pass_spd: bool
+
+    def __str__(self) -> str:
+        w = _WIDTH
+        border = "=" * w
+        sep = "-" * w
+        digit_name, es_name, spd_name, test_end, test_spread = _DDP_LABELS[self.order]
+        ks = np.rint(np.log10(self.interval_lows[self.included])).astype(np.int64)
+        n_slots = int(ks[-1] - ks[0] + 1)
+        total = int(np.sum(self.counts))
+
+        lines: list[str] = [
+            border,
+            f"  Digital Development Pattern  ({digit_name}, L={n_slots})",
+            border,
+            f" {'Interval':<15}{'Count':>13}{'Share':>8}{es_name:>9}{spd_name:>9}",
+        ]
+        j = 0
+        for low, count, inc in zip(self.interval_lows, self.counts, self.included, strict=True):
+            row = f" {_interval_label(float(low)):<15}{int(count):>13,}{count / total:>8.2%}"
+            if inc:
+                row += f"{self.es[j]:>9.2f}{self.spd[j]:>9.2f}"
+                j += 1
+            else:
+                row += f"{'dropped':>9}"
+            lines.append(row)
+        lines.append(sep)
+        lines.append(f" {'':<15}{'Left':>9}{'Right':>9}{'Sum |x|':>10}")
+        lines.append(
+            f" {es_name:<15}{self.es_left:>+9.2f}{self.es_right:>+9.2f}{self.es_abs_sum:>10.2f}"
+        )
+        lines.append(
+            f" {spd_name:<15}{self.spd_left:>+9.2f}{self.spd_right:>+9.2f}{self.spd_abs_sum:>10.2f}"
+        )
+        lines.append(sep)
+
+        def verdict(flag: bool) -> str:
+            return "Pass" if flag else "Fail"
+
+        lines.append(
+            f" {test_end + ' (endpoints):':<22}{es_name} {verdict(self.endpoints_pass_es):<7}"
+            f"{spd_name} {verdict(self.endpoints_pass_spd)}"
+        )
+        lines.append(
+            f" {test_spread + ' (spread):':<22}{es_name} {verdict(self.spread_pass_es):<7}"
+            f"{spd_name} {verdict(self.spread_pass_spd)}"
+        )
+        page = DDP_CUTOFFS[self.order]["es_left"][1]
+        lines.extend(
+            textwrap.wrap(
+                f"Author's empirical thresholds (Kossovsky 2014, p. {page})",
+                width=w,
+                initial_indent=" ",
+                subsequent_indent=" ",
+            )
+        )
+        lines.append(border)
+        return "\n".join(lines)
+
+
+def _regression_endpoints(
+    index: NDArray[np.float64], values: NDArray[np.float64], length: int
+) -> tuple[float, float]:
+    """Least-squares line ``values = b * index + a``; return ``(b + a, b * length + a)``.
+
+    Kossovsky (2014) pp. 151-153: the skew of each interval is regressed on
+    its index 1..L, and the line is read at the first and last index.
+    """
+    t_mean = float(np.mean(index))
+    y_mean = float(np.mean(values))
+    dt = index - t_mean
+    b = float(np.sum(dt * (values - y_mean)) / np.sum(dt * dt))
+    a = y_mean - b * t_mean
+    return b + a, b * length + a
 
 
 # Extractor and valid bin range for each drill-down test.
@@ -774,6 +898,146 @@ class BenfordAnalysis:
             values=values[order],
             bins=record_bins[order],
             n_tested=int(np.sum(in_range)),
+        )
+
+    def digital_development(self, *, order: Literal[1, 2] = 1) -> DevelopmentResult:
+        """Kossovsky's Digital Development Pattern (Kossovsky 2014, Ch. 43).
+
+        Real-life data typically develop from a skew toward high digits in
+        their lowest orders of magnitude to a skew toward low digits in their
+        highest. The test (pp. 149-153):
+
+        1. Split the data at integral powers of ten into intervals
+           ``[10**k, 10**(k+1))``, so 100 belongs to ``[100, 1000)`` (p. 149).
+        2. Take the digit distribution of each interval as its own data set
+           (p. 149).
+        3. Drop edge intervals holding "less than 0.1% of overall data",
+           repeating inward while the next edge interval is also below it
+           (p. 150).
+        4. Count the remaining intervals equally, unweighted (pp. 150,
+           153-154).
+        5. Measure each interval's skew. Order 1: ES12 = observed % of first
+           digits 1 and 2 minus their Benford %, and SPD = sum of
+           ``(O - B) / B`` over digits 1-2 plus ``(B - O) / B`` over 3-9
+           (pp. 150, 155). Order 2 (pp. 160-161): ES04 = observed % of second
+           digits 0-4 minus their Benford %, and SPD2 with 0-4 low and 5-9
+           high. Expected proportions are pybenford's exact Benford values,
+           not the book's rounded 47.7 and 54.7.
+        6. Regress the skew on the interval index 1..L and read the line at
+           both ends: ``left = b + a``, ``right = b * L + a`` (pp. 151-153).
+
+        Tests I/III (endpoints) and II/IV (spread) use the thresholds in
+        :data:`~pybenford.constants.DDP_CUTOFFS`. These are the author's
+        empirical thresholds, "based on the studies and careful observations
+        of actual results from a diverse set of real-life random data
+        performed by the author" (p. 152). The Test II/IV sums grow with L;
+        the source makes no adjustment for it.
+
+        Interval membership uses the same significand as the digit
+        extractors, so exact powers of ten land in the interval they start.
+        An empty interval between included ones is skipped but keeps its
+        index slot in the regression, with a warning. Kossovsky's p. 162
+        example drops a 0.14% edge interval that his stated 0.1% rule would
+        keep; pybenford follows the stated rule.
+
+        Parameters
+        ----------
+        order
+            1 for the first digit (Tests I and II), 2 for the second digit
+            (Tests III and IV). Kossovsky says the second-order version
+            "should not be performed on small data sets" (p. 160), without
+            giving a size.
+
+        Raises
+        ------
+        ValueError
+            If *order* is not 1 or 2, or fewer than 2 intervals remain after
+            the edge rule. Exactly 2 are allowed, but a small L gives
+            "relatively large" slopes (p. 158).
+        """
+        if order not in (1, 2):
+            raise ValueError(f"order must be 1 or 2, got {order!r}")
+
+        x = self.clean_data
+        sig = _significand(x)
+        valid = ~np.isnan(sig)
+        x = x[valid]
+        k = np.rint(np.log10(x / sig[valid])).astype(np.int64)
+        ks, counts = np.unique(k, return_counts=True)
+        shares = counts / counts.sum()
+
+        included = np.ones(len(ks), dtype=np.bool_)
+        lo, hi = 0, len(ks) - 1
+        while lo <= hi and shares[lo] < DDP_EDGE_SHARE:
+            included[lo] = False
+            lo += 1
+        while hi >= lo and shares[hi] < DDP_EDGE_SHARE:
+            included[hi] = False
+            hi -= 1
+        if int(np.sum(included)) < 2:
+            raise ValueError(
+                "digital_development needs at least 2 intervals after the 0.1% edge "
+                f"rule, got {int(np.sum(included))}"
+            )
+
+        inc_ks = ks[included]
+        slots = np.arange(inc_ks[0], inc_ks[-1] + 1)
+        empty = slots[~np.isin(slots, inc_ks)]
+        if empty.size:
+            labels = ", ".join(_interval_label(10.0 ** int(e)) for e in empty)
+            warnings.warn(
+                f"digital_development: empty interior interval(s) {labels} skipped; "
+                "each keeps its index slot in the regression",
+                UserWarning,
+                stacklevel=2,
+            )
+
+        if order == 1:
+            digit = extract_first_digit(x).astype(np.int64)
+            expected = first_digit_distribution()
+            bins = np.arange(1, 10)
+            low_mask = bins <= 2
+        else:
+            digit = extract_second_digit(x).astype(np.int64)
+            expected = second_digit_distribution()
+            bins = np.arange(0, 10)
+            low_mask = bins <= 4
+
+        row = np.searchsorted(ks, k)
+        table = np.zeros((len(ks), 10), dtype=np.float64)
+        np.add.at(table, (row, digit), 1.0)
+        table = table[included][:, bins]
+        observed = table / table.sum(axis=1, keepdims=True)
+
+        es = 100.0 * (observed[:, low_mask].sum(axis=1) - expected[low_mask].sum())
+        rel = (observed - expected) / expected
+        spd = rel[:, low_mask].sum(axis=1) - rel[:, ~low_mask].sum(axis=1)
+
+        index = (inc_ks - inc_ks[0] + 1).astype(np.float64)
+        n_slots = int(inc_ks[-1] - inc_ks[0] + 1)
+        es_left, es_right = _regression_endpoints(index, es, n_slots)
+        spd_left, spd_right = _regression_endpoints(index, spd, n_slots)
+        es_abs_sum = float(np.sum(np.abs(es)))
+        spd_abs_sum = float(np.sum(np.abs(spd)))
+
+        cut = {name: value for name, (value, _page) in DDP_CUTOFFS[order].items()}
+        return DevelopmentResult(
+            order=order,
+            interval_lows=(10.0**ks).astype(np.float64),
+            counts=counts.astype(np.int64),
+            included=included,
+            es=es,
+            spd=spd,
+            es_left=es_left,
+            es_right=es_right,
+            spd_left=spd_left,
+            spd_right=spd_right,
+            es_abs_sum=es_abs_sum,
+            spd_abs_sum=spd_abs_sum,
+            endpoints_pass_es=bool(es_left < cut["es_left"] and es_right > cut["es_right"]),
+            endpoints_pass_spd=bool(spd_left < cut["spd_left"] and spd_right > cut["spd_right"]),
+            spread_pass_es=bool(es_abs_sum > cut["es_abs_sum"]),
+            spread_pass_spd=bool(spd_abs_sum > cut["spd_abs_sum"]),
         )
 
     def magnitude(self) -> MagnitudeResult:

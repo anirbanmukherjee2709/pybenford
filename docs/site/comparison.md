@@ -96,6 +96,7 @@ Checked against the source code of the versions above.
 | Number duplication | yes | yes | no |
 | Drill-down to the records behind a bin | yes, positions and original values, largest first | no method | no |
 | Distortion factor model | yes | no | no |
+| Kossovsky's Digital Development Pattern | first and second digit, Tests I to IV | no | no |
 | Data profile | yes | no | no |
 | Negative numbers | `sign_filter="all"`, `"positive"` or `"negative"` | `sign="all"`, `"pos"` or `"neg"` | dropped: keeps values ≥ 1 (≥ 10 for first-two digits) |
 | Per-digit Z-statistics | yes | yes | no |

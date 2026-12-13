@@ -45,6 +45,9 @@ Generated from the docstrings of the installed package.
 .. autoclass:: pybenford.core.MagnitudeResult
    :no-members:
 
+.. autoclass:: pybenford.core.DevelopmentResult
+   :no-members:
+
 .. autoclass:: pybenford.DataProfile
    :no-members:
 

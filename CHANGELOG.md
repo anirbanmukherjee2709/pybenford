@@ -26,7 +26,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `BenfordAnalysis.magnitude()` and `MagnitudeResult`: Kossovsky's order of
   magnitude (OOM, p. 33) and order of magnitude of variability (OMV, pp. 34,
   187). Information only, no verdict
-- Docs site pages "SSD distance bands", "Drill-down" and "Order of magnitude"
+- `BenfordAnalysis.digital_development(order=1)` and `DevelopmentResult`:
+  Kossovsky's Digital Development Pattern on the first digit (ES12 and SPD,
+  Tests I and II) and the second digit (ES04 and SPD2, Tests III and IV),
+  with the author's empirical thresholds (Kossovsky 2014, Ch. 43,
+  pp. 149-161). An empty interior interval is skipped, keeps its index slot
+  and warns
+- `constants.DDP_CUTOFFS` and `constants.DDP_EDGE_SHARE`
+- Docs site pages "SSD distance bands", "Drill-down", "Order of magnitude"
+  and "Digital Development Pattern"
 
 ### Changed
 

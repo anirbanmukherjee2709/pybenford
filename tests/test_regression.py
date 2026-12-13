@@ -93,3 +93,30 @@ class TestCensusRegression:
         assert m.p90 == pytest.approx(227_641.8, rel=1e-9)
         assert m.oom == pytest.approx(5.270541513253, rel=1e-9)
         assert m.omv == pytest.approx(1.675034708687, rel=1e-9)
+
+    def test_locked_digital_development(self) -> None:
+        """Kossovsky Digital Development Pattern; recorded for 0.3.0."""
+        ba = BenfordAnalysis(_load_county_populations())
+
+        d1 = ba.digital_development(order=1)
+        assert d1.counts.tolist() == [2, 34, 701, 1786, 571, 50]
+        assert d1.included.tolist() == [False, True, True, True, True, True]
+        assert d1.es_left == pytest.approx(-44.180877152238, rel=1e-9)
+        assert d1.es_right == pytest.approx(41.519621465831, rel=1e-9)
+        assert d1.spd_left == pytest.approx(-9.578556206203, rel=1e-9)
+        assert d1.spd_right == pytest.approx(7.837824362181, rel=1e-9)
+        assert d1.es_abs_sum == pytest.approx(135.231697319829, rel=1e-9)
+        assert d1.spd_abs_sum == pytest.approx(27.905829149336, rel=1e-9)
+        assert d1.endpoints_pass_es and d1.endpoints_pass_spd
+        assert d1.spread_pass_es and d1.spread_pass_spd
+
+        d2 = ba.digital_development(order=2)
+        assert d2.included.tolist() == [False, True, True, True, True, True]
+        assert d2.es_left == pytest.approx(-9.778273346506, rel=1e-9)
+        assert d2.es_right == pytest.approx(9.249342737714, rel=1e-9)
+        assert d2.spd_left == pytest.approx(-1.944234668818, rel=1e-9)
+        assert d2.spd_right == pytest.approx(1.859428212915, rel=1e-9)
+        assert d2.es_abs_sum == pytest.approx(29.747300439076, rel=1e-9)
+        assert d2.spd_abs_sum == pytest.approx(5.921763980216, rel=1e-9)
+        assert d2.endpoints_pass_es and d2.endpoints_pass_spd
+        assert d2.spread_pass_es and d2.spread_pass_spd
