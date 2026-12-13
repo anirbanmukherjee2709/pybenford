@@ -17,7 +17,8 @@ that can point Google at the repository and the PyPI page.
   the Kaggle notebook
   (`https://www.kaggle.com/code/anmukherjee/benford-s-law-forensic-workflow-in-python`).
   Anchor text names pybenford.
-- `docs/site/install.md`: link "PyPI" in the first paragraph to the PyPI page.
+- `docs/site/install.md`: one line above the install commands linking to the
+  PyPI page.
 - `docs/site/conf.py`: Furo `footer_icons` with a GitHub icon linking to the
   repository root, so every page links to it. SVG is the one in Furo's
   documentation.

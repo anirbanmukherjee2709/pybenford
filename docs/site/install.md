@@ -6,6 +6,8 @@ myst:
 
 # Install
 
+Install from [PyPI](https://pypi.org/project/pybenford/):
+
 ```bash
 pip install pybenford             # analysis (numpy + scipy)
 pip install "pybenford[plot]"     # analysis + matplotlib plots
