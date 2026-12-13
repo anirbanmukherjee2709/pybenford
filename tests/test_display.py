@@ -21,6 +21,9 @@ def _make_test_result(
     chi_significant: bool = False,
     ks_significant: bool = False,
     mad_conformity: str = "close_conformity",
+    ssd: float = 1.5,
+    ssd_band: str = "ideal",
+    ssd_null_mean: float = 9.27,
 ) -> TestResult:
     digits = np.arange(1, 1 + n_digits, dtype=np.int64)
     counts = np.full(n_digits, 100, dtype=np.int64)
@@ -49,6 +52,9 @@ def _make_test_result(
         mad_conformity=mad_conformity,
         n=n_digits * 100,
         alpha=0.05,
+        ssd=ssd,
+        ssd_band=ssd_band,
+        ssd_null_mean=ssd_null_mean,
     )
 
 
@@ -130,6 +136,39 @@ class TestTestResultStr:
         lines = s.split("\n")
         assert lines[0] == "=" * 55
         assert lines[-1] == "=" * 55
+
+    def test_ssd_line_present(self):
+        r = _make_test_result(ssd=1.98, ssd_band="ideal", ssd_null_mean=2.65)
+        assert " SSD:        1.98 — Ideal (floor 2.65)" in str(r).split("\n")
+
+    def test_ssd_line_follows_mad_line(self):
+        lines = str(_make_test_result()).split("\n")
+        mad_idx = next(i for i, ln in enumerate(lines) if ln.startswith(" MAD:"))
+        assert lines[mad_idx + 1].startswith(" SSD:")
+
+    def test_ssd_band_labels(self):
+        for band, label in [
+            ("ideal", "Ideal"),
+            ("acceptable", "Acceptable"),
+            ("marginal", "Marginal"),
+            ("non_benford", "Non-Benford"),
+            ("not_applicable", "N/A (no cutoff)"),
+        ]:
+            assert f"— {label} (floor" in str(_make_test_result(ssd_band=band))
+
+    def test_ssd_line_fits_width(self):
+        # Widest label and widest floor (n = 1 gives a floor below 10,000).
+        for band in ("non_benford", "not_applicable"):
+            r = _make_test_result(ssd=99999.99, ssd_band=band, ssd_null_mean=9999.99)
+            ssd_line = next(ln for ln in str(r).split("\n") if ln.startswith(" SSD:"))
+            assert len(ssd_line) <= 55, ssd_line
+
+    def test_ssd_na_label_for_third_digit(self):
+        from pybenford.core import BenfordAnalysis
+
+        rng = np.random.default_rng(1)
+        r = BenfordAnalysis(10 ** rng.uniform(1, 5, 2000)).third_digit()
+        assert "— N/A (no cutoff) (floor" in str(r)
 
 
 # ---------------------------------------------------------------------------
@@ -358,3 +397,107 @@ class TestDuplicationResultStr:
         lines = str(r).split("\n")
         assert lines[0] == "=" * 55
         assert lines[-1] == "=" * 55
+
+
+# ---------------------------------------------------------------------------
+# MagnitudeResult.__str__
+# ---------------------------------------------------------------------------
+
+
+class TestMagnitudeResultStr:
+    @staticmethod
+    def _make(**kw: float) -> object:
+        from pybenford.core import MagnitudeResult
+
+        base = {
+            "oom": 5.27,
+            "omv": 1.68,
+            "minimum": 52.0,
+            "maximum": 9_694_934.0,
+            "p10": 4810.8,
+            "p90": 227_641.8,
+            "n": 3144,
+        }
+        base.update(kw)
+        return MagnitudeResult(**base)  # type: ignore[arg-type]
+
+    def test_fields_and_note(self):
+        s = str(self._make())
+        assert "OOM = log10(Max) - log10(Min):   5.27" in s
+        assert "OMV = log10(P90) - log10(P10):   1.68" in s
+        flat = " ".join(line.strip() for line in s.split("\n"))
+        assert (
+            "Kossovsky (2014): OMV > 3 (p. 34); about 2.2 in simulations (p. 274). "
+            "Information only." in flat
+        )
+
+    def test_fits_width(self):
+        for kw in (
+            {},
+            {"minimum": 1.234567891e-300, "maximum": 9.999999999e300, "oom": 600.0},
+            {"p10": 123_456_789_012.0, "p90": 987_654_321_098.0, "n": 10**12},
+        ):
+            lines = str(self._make(**kw)).split("\n")
+            assert lines[0] == "=" * 55
+            assert lines[-1] == "=" * 55
+            assert max(len(ln) for ln in lines) <= 55
+
+
+# ---------------------------------------------------------------------------
+# DevelopmentResult.__str__
+# ---------------------------------------------------------------------------
+
+
+class TestDevelopmentResultStr:
+    @staticmethod
+    def _make(order: int = 1, counts: list[int] | None = None, k0: int = 1) -> object:
+        from pybenford.core import DevelopmentResult
+
+        counts = counts or [2, 34, 701, 1786, 571, 50]
+        n = len(counts)
+        included = np.array([False] + [True] * (n - 1))
+        return DevelopmentResult(
+            order=order,
+            interval_lows=10.0 ** np.arange(k0, k0 + n, dtype=np.float64),
+            counts=np.array(counts, dtype=np.int64),
+            included=included,
+            es=np.full(n - 1, -100.0),
+            spd=np.full(n - 1, -20.85),
+            es_left=-144.18,
+            es_right=141.52,
+            spd_left=-19.58,
+            spd_right=17.84,
+            es_abs_sum=999.99,
+            spd_abs_sum=99.99,
+            endpoints_pass_es=True,
+            endpoints_pass_spd=False,
+            spread_pass_es=True,
+            spread_pass_spd=False,
+        )
+
+    def test_first_order_labels(self):
+        s = str(self._make(order=1))
+        assert "Digital Development Pattern  (first digit, L=5)" in s
+        assert "ES12" in s
+        assert "Test I (endpoints):   ES12 Pass   SPD Fail" in s
+        assert "Test II (spread):     ES12 Pass   SPD Fail" in s
+        assert "dropped" in s
+        assert "Author's empirical thresholds (Kossovsky 2014, p. 159)" in s
+
+    def test_second_order_labels(self):
+        s = str(self._make(order=2))
+        assert "(second digit, L=5)" in s
+        assert "Test III (endpoints): ES04 Pass   SPD2 Fail" in s
+        assert "Test IV (spread):     ES04 Pass   SPD2 Fail" in s
+        assert "p. 161)" in s
+
+    def test_fits_width(self):
+        for r in (
+            self._make(order=1),
+            self._make(order=2),
+            self._make(counts=[5, 1_000_000_000, 999_999_999], k0=-10),
+        ):
+            lines = str(r).split("\n")
+            assert lines[0] == "=" * 55
+            assert lines[-1] == "=" * 55
+            assert max(len(ln) for ln in lines) <= 55, max(lines, key=len)

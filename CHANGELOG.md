@@ -7,6 +7,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
+### Added
+
+- `TestResult.ssd`, `TestResult.ssd_band` and `TestResult.ssd_null_mean`:
+  Kossovsky's sum of squared deviations on the percent scale,
+  `10000 * sum((Po - Pe)**2)` (Kossovsky 2014, p. 130), its distance band
+  from p. 132 (`"ideal"`, `"acceptable"`, `"marginal"`, `"non_benford"`) for
+  the first, second, first-two and last-two digit tests, `"not_applicable"`
+  for the third digit, first-three digits and second-order tests, and the
+  expected SSD of a perfect Benford sample of the same size. SSD is a
+  distance, not a conformity test (p. 128). Bounds are strict
+- `statistics.ssd_test`, `statistics.SSDResult`, `statistics.SSDBand`
+- `constants.SSD_CUTOFFS`, `constants.SSD_SCALE`
+- `BenfordAnalysis.drill_down(test, digits)` and `DrillDownResult`: the input
+  positions and original signed values behind any bin of the first, second,
+  third, first-two, first-three, last-two digits or summation test, largest
+  absolute value first (Nigrini 2012, Ch. 6, pp. 117, 127-128)
+- `BenfordAnalysis.magnitude()` and `MagnitudeResult`: Kossovsky's order of
+  magnitude (OOM, p. 33) and order of magnitude of variability (OMV, pp. 34,
+  187). Information only, no verdict
+- `BenfordAnalysis.digital_development(order=1)` and `DevelopmentResult`:
+  Kossovsky's Digital Development Pattern on the first digit (ES12 and SPD,
+  Tests I and II) and the second digit (ES04 and SPD2, Tests III and IV),
+  with the author's empirical thresholds (Kossovsky 2014, Ch. 43,
+  pp. 149-161). An empty interior interval is skipped, keeps its index slot
+  and warns
+- `constants.DDP_CUTOFFS` and `constants.DDP_EDGE_SHARE`
+- Docs site pages "SSD distance bands", "Drill-down", "Order of magnitude"
+  and "Digital Development Pattern"
+
+### Changed
+
+- `TestResult.__str__` prints an SSD line after the MAD line, with the band
+  and the sampling floor
+- `plot_ordered_mantissas` parameter renamed from `result_or_data` to `result`
+- `statistics.sum_squared_differences` docstring states its proportion scale;
+  its result is unchanged
+
+### Removed
+
+- `data` argument of `plot_mantissa_arc` (deprecated in 0.2.1)
+- Raw-array input to `plot_ordered_mantissas` (deprecated in 0.2.1); it now
+  raises `TypeError`
+
 ## [0.2.2] - 2026-12-13
 
 Documentation and citation fixes only; no change to any computed result.

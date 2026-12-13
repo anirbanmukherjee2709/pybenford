@@ -135,11 +135,13 @@ class TestPlotMantissaArc:
         fig.savefig(path)
         assert path.stat().st_size > 0
 
-    def test_deprecated_data_arg(self, ba: BenfordAnalysis) -> None:
-        with pytest.warns(DeprecationWarning, match="Passing 'data'"):
-            fig, ax = plot_mantissa_arc(ba.mantissa_arc(), ba.clean_data)
-        assert isinstance(fig, Figure)
-        assert isinstance(ax, Axes)
+    def test_data_keyword_removed(self, ba: BenfordAnalysis) -> None:
+        with pytest.raises(TypeError):
+            plot_mantissa_arc(ba.mantissa_arc(), data=ba.clean_data)  # type: ignore[call-arg]
+
+    def test_positional_data_removed(self, ba: BenfordAnalysis) -> None:
+        with pytest.raises(TypeError):
+            plot_mantissa_arc(ba.mantissa_arc(), ba.clean_data)  # type: ignore[misc]
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -168,11 +170,21 @@ class TestPlotOrderedMantissas:
         fig.savefig(path)
         assert path.stat().st_size > 0
 
-    def test_deprecated_raw_array(self, ba: BenfordAnalysis) -> None:
-        with pytest.warns(DeprecationWarning, match="raw array"):
-            fig, ax = plot_ordered_mantissas(ba.clean_data)
+    def test_raw_array_raises(self, ba: BenfordAnalysis) -> None:
+        with pytest.raises(TypeError, match=r"raw arrays were removed in pybenford 0\.3\.0"):
+            plot_ordered_mantissas(ba.clean_data)  # type: ignore[arg-type]
+
+    def test_plain_list_raises(self) -> None:
+        with pytest.raises(TypeError, match=r"Use BenfordAnalysis\(data\)\.mantissa_arc\(\)"):
+            plot_ordered_mantissas([1, 2, 3])  # type: ignore[arg-type]
+
+    def test_old_keyword_removed(self, ba: BenfordAnalysis) -> None:
+        with pytest.raises(TypeError):
+            plot_ordered_mantissas(result_or_data=ba.mantissa_arc())  # type: ignore[call-arg]
+
+    def test_result_keyword(self, ba: BenfordAnalysis) -> None:
+        fig, _ = plot_ordered_mantissas(result=ba.mantissa_arc())
         assert isinstance(fig, Figure)
-        assert isinstance(ax, Axes)
 
 
 # ═══════════════════════════════════════════════════════════════════════════

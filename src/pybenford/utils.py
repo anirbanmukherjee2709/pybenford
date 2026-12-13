@@ -86,6 +86,77 @@ class CleaningReport:
     below_threshold_removed: int
 
 
+def _clean_with_positions(
+    data: ArrayLike,
+    *,
+    sign_filter: str = "all",
+    min_abs_value: float | None = None,
+    drop_zero: bool = True,
+) -> tuple[NDArray[np.float64], CleaningReport, NDArray[np.int64]]:
+    """Run the :func:`clean_numeric_array` steps and keep surviving positions.
+
+    Returns ``(cleaned, report, positions)``, where ``positions[i]`` is the
+    0-based index in the flattened input of ``cleaned[i]``.
+    """
+    if sign_filter not in ("all", "positive", "negative"):
+        raise ValueError(
+            f"sign_filter must be 'all', 'positive', or 'negative', got '{sign_filter}'"
+        )
+
+    arr = np.asarray(data, dtype=np.float64).ravel()
+    original_count = len(arr)
+    positions = np.arange(original_count, dtype=np.int64)
+
+    # (a) remove NaN / inf
+    finite_mask = np.isfinite(arr)
+    nan_inf_removed = int(np.sum(~finite_mask))
+    arr = arr[finite_mask]
+    positions = positions[finite_mask]
+
+    # (b) remove zeros
+    if drop_zero:
+        nonzero_mask = arr != 0.0
+        zeros_removed = int(np.sum(~nonzero_mask))
+        arr = arr[nonzero_mask]
+        positions = positions[nonzero_mask]
+    else:
+        zeros_removed = 0
+
+    # (c) apply sign filter
+    if sign_filter == "all":
+        sign_filtered = 0
+        arr = np.abs(arr)
+    elif sign_filter == "positive":
+        pos_mask = arr > 0.0
+        sign_filtered = int(np.sum(~pos_mask))
+        arr = arr[pos_mask]
+        positions = positions[pos_mask]
+    else:  # "negative"
+        neg_mask = arr < 0.0
+        sign_filtered = int(np.sum(~neg_mask))
+        arr = np.abs(arr[neg_mask])
+        positions = positions[neg_mask]
+
+    # (d) remove values below threshold
+    if min_abs_value is not None:
+        above_mask = arr >= min_abs_value
+        below_threshold_removed = int(np.sum(~above_mask))
+        arr = arr[above_mask]
+        positions = positions[above_mask]
+    else:
+        below_threshold_removed = 0
+
+    report = CleaningReport(
+        original_count=original_count,
+        clean_count=len(arr),
+        nan_inf_removed=nan_inf_removed,
+        zeros_removed=zeros_removed,
+        sign_filtered=sign_filtered,
+        below_threshold_removed=below_threshold_removed,
+    )
+    return arr, report, positions
+
+
 def clean_numeric_array(
     data: ArrayLike,
     *,
@@ -119,55 +190,11 @@ def clean_numeric_array(
     tuple of (cleaned array, CleaningReport)
         The cleaned array contains only positive finite values.
     """
-    if sign_filter not in ("all", "positive", "negative"):
-        raise ValueError(
-            f"sign_filter must be 'all', 'positive', or 'negative', got '{sign_filter}'"
-        )
-
-    arr = np.asarray(data, dtype=np.float64).ravel()
-    original_count = len(arr)
-
-    # (a) remove NaN / inf
-    finite_mask = np.isfinite(arr)
-    nan_inf_removed = int(np.sum(~finite_mask))
-    arr = arr[finite_mask]
-
-    # (b) remove zeros
-    if drop_zero:
-        nonzero_mask = arr != 0.0
-        zeros_removed = int(np.sum(~nonzero_mask))
-        arr = arr[nonzero_mask]
-    else:
-        zeros_removed = 0
-
-    # (c) apply sign filter
-    if sign_filter == "all":
-        sign_filtered = 0
-        arr = np.abs(arr)
-    elif sign_filter == "positive":
-        pos_mask = arr > 0.0
-        sign_filtered = int(np.sum(~pos_mask))
-        arr = arr[pos_mask]
-    else:  # "negative"
-        neg_mask = arr < 0.0
-        sign_filtered = int(np.sum(~neg_mask))
-        arr = np.abs(arr[neg_mask])
-
-    # (d) remove values below threshold
-    if min_abs_value is not None:
-        above_mask = arr >= min_abs_value
-        below_threshold_removed = int(np.sum(~above_mask))
-        arr = arr[above_mask]
-    else:
-        below_threshold_removed = 0
-
-    report = CleaningReport(
-        original_count=original_count,
-        clean_count=len(arr),
-        nan_inf_removed=nan_inf_removed,
-        zeros_removed=zeros_removed,
-        sign_filtered=sign_filtered,
-        below_threshold_removed=below_threshold_removed,
+    arr, report, _ = _clean_with_positions(
+        data,
+        sign_filter=sign_filter,
+        min_abs_value=min_abs_value,
+        drop_zero=drop_zero,
     )
     return arr, report
 

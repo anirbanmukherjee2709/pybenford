@@ -30,7 +30,22 @@ Generated from the docstrings of the installed package.
 .. autoclass:: pybenford.statistics.MantissaArcResult
    :no-members:
 
+.. autoclass:: pybenford.statistics.SSDResult
+   :no-members:
+
+.. autoclass:: pybenford.statistics.SSDBand
+   :no-members:
+
 .. autoclass:: pybenford.DuplicationResult
+   :no-members:
+
+.. autoclass:: pybenford.core.DrillDownResult
+   :no-members:
+
+.. autoclass:: pybenford.core.MagnitudeResult
+   :no-members:
+
+.. autoclass:: pybenford.core.DevelopmentResult
    :no-members:
 
 .. autoclass:: pybenford.DataProfile
@@ -74,6 +89,7 @@ Requires the `plot` extra. Also importable from the top-level `pybenford` namesp
 .. autofunction:: pybenford.second_order_differences
 .. autofunction:: pybenford.summation_by_digits
 .. autofunction:: pybenford.number_duplication
+.. autofunction:: pybenford.statistics.ssd_test
 
 .. autoclass:: pybenford.DigitFrequencies
    :no-members:

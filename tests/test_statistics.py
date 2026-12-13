@@ -5,7 +5,15 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from pybenford.constants import DF_EXPECTED_MEAN, DF_SD_CONSTANT, MAD_CONFORM, NUM_BINS
+from pybenford import statistics as stats_module
+from pybenford.constants import (
+    DF_EXPECTED_MEAN,
+    DF_SD_CONSTANT,
+    MAD_CONFORM,
+    NUM_BINS,
+    SSD_CUTOFFS,
+    SSD_SCALE,
+)
 from pybenford.distributions import (
     first_digit_distribution,
     first_two_digits_distribution,
@@ -17,11 +25,14 @@ from pybenford.statistics import (
     DigitTest,
     KSResult,
     MantissaArcResult,
+    SSDBand,
+    SSDResult,
     chi_square_test,
     distortion_factor_test,
     ks_test,
     mad_test,
     mantissa_arc_test,
+    ssd_test,
     sum_squared_differences,
     z_pvalue,
     z_significant,
@@ -533,6 +544,188 @@ class TestSSD:
     def test_identical_is_zero(self) -> None:
         a = np.array([0.1, 0.2, 0.7])
         assert sum_squared_differences(a, a) == pytest.approx(0.0)
+
+
+class TestSSDTest:
+    """Kossovsky (2014) SSD on the percent scale with p. 132 distance bands."""
+
+    @pytest.mark.parametrize(
+        ("key", "percents", "book_ssd", "band"),
+        [
+            # p. 129, US cities, first digit (exact-expected value 1.19)
+            (
+                "first",
+                [29.4, 18.1, 12.0, 9.5, 8.0, 7.0, 6.0, 5.3, 4.6],
+                1.3,
+                SSDBand.IDEAL,
+            ),
+            # p. 129, Canadian rivers, first digit
+            (
+                "first",
+                [21.5, 17.1, 14.6, 15.8, 9.5, 6.3, 6.3, 5.1, 3.8],
+                119.5,
+                SSDBand.NON_BENFORD,
+            ),
+            # pp. 129-130, US cities, second digit
+            (
+                "second",
+                [11.9, 11.4, 11.3, 10.5, 10.2, 9.4, 9.6, 8.7, 8.8, 8.1],
+                0.6,
+                SSDBand.IDEAL,
+            ),
+            # p. 171, Canford price list, first digit
+            (
+                "first",
+                [30.8, 16.9, 12.4, 8.9, 7.4, 7.3, 6.3, 5.1, 4.9],
+                2.6,
+                SSDBand.ACCEPTABLE,
+            ),
+            # p. 171, Canford price list, second digit
+            (
+                "second",
+                [12.5, 10.8, 11.9, 10.8, 9.6, 9.5, 9.8, 8.6, 8.1, 8.6],
+                2.9,
+                SSDBand.ACCEPTABLE,
+            ),
+        ],
+    )
+    def test_kossovsky_worked_examples(
+        self, key: str, percents: list[float], book_ssd: float, band: SSDBand
+    ) -> None:
+        expected = first_digit_distribution() if key == "first" else second_digit_distribution()
+        result = ssd_test(np.array(percents) / 100.0, expected, key)  # type: ignore[arg-type]
+        assert isinstance(result, SSDResult)
+        assert result.ssd == pytest.approx(book_ssd, abs=0.15)
+        assert result.band == band
+        assert result.key == key
+
+    def test_us_cities_exact_expected_value(self) -> None:
+        obs = np.array([29.4, 18.1, 12.0, 9.5, 8.0, 7.0, 6.0, 5.3, 4.6]) / 100.0
+        result = ssd_test(obs, first_digit_distribution(), "first")
+        assert result.ssd == pytest.approx(1.19, abs=0.005)
+
+    def test_scale_is_10000_times_proportion_ssd(self) -> None:
+        obs = np.array([29.4, 18.1, 12.0, 9.5, 8.0, 7.0, 6.0, 5.3, 4.6]) / 100.0
+        exp = first_digit_distribution()
+        result = ssd_test(obs, exp, "first")
+        assert result.ssd == pytest.approx(SSD_SCALE * sum_squared_differences(obs, exp))
+
+    def test_cutoffs_dict(self) -> None:
+        result = ssd_test(np.zeros(100), np.zeros(100), "last_two")
+        assert result.cutoffs == {"ideal": 4.0, "acceptable": 40.0, "non_benford": 100.0}
+        assert result.ssd == 0.0
+        assert result.band == SSDBand.IDEAL
+
+    # -- exact boundaries ----------------------------------------------------
+
+    _BOUNDARIES = (
+        (0, SSDBand.IDEAL, SSDBand.ACCEPTABLE),
+        (1, SSDBand.ACCEPTABLE, SSDBand.MARGINAL),
+    )
+
+    @pytest.mark.parametrize("key", list(SSD_CUTOFFS), ids=str)
+    @pytest.mark.parametrize(("index", "below_band", "at_band"), _BOUNDARIES)
+    def test_strict_cutoff_exactly_at_is_upper_band(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        key: str,
+        index: int,
+        below_band: SSDBand,
+        at_band: SSDBand,
+    ) -> None:
+        # With SSD_SCALE patched to the cutoff and a single unit deviation,
+        # ssd == cutoff * 1.0 exactly, with no rounding.
+        cutoff = SSD_CUTOFFS[key][index]
+        k = NUM_BINS[key]
+        observed = np.zeros(k)
+        observed[0] = 1.0
+        monkeypatch.setattr(stats_module, "SSD_SCALE", cutoff)
+        at = ssd_test(observed, np.zeros(k), key)  # type: ignore[arg-type]
+        assert at.ssd == cutoff
+        assert at.band == at_band
+
+        monkeypatch.setattr(stats_module, "SSD_SCALE", float(np.nextafter(cutoff, -np.inf)))
+        below = ssd_test(observed, np.zeros(k), key)  # type: ignore[arg-type]
+        assert below.ssd < cutoff
+        assert below.band == below_band
+
+    @pytest.mark.parametrize("key", list(SSD_CUTOFFS), ids=str)
+    def test_non_benford_cutoff_is_inclusive(
+        self, monkeypatch: pytest.MonkeyPatch, key: str
+    ) -> None:
+        cutoff = SSD_CUTOFFS[key][2]
+        k = NUM_BINS[key]
+        observed = np.zeros(k)
+        observed[0] = 1.0
+        monkeypatch.setattr(stats_module, "SSD_SCALE", cutoff)
+        at = ssd_test(observed, np.zeros(k), key)  # type: ignore[arg-type]
+        assert at.ssd == cutoff
+        assert at.band == SSDBand.MARGINAL
+
+        monkeypatch.setattr(stats_module, "SSD_SCALE", float(np.nextafter(cutoff, np.inf)))
+        above = ssd_test(observed, np.zeros(k), key)  # type: ignore[arg-type]
+        assert above.ssd > cutoff
+        assert above.band == SSDBand.NON_BENFORD
+
+    @staticmethod
+    def _ssd_of(d: float, k: int, key: str) -> SSDResult:
+        observed = np.zeros(k)
+        observed[0] = d
+        return ssd_test(observed, np.zeros(k), key)  # type: ignore[arg-type]
+
+    @pytest.mark.parametrize("key", list(SSD_CUTOFFS), ids=str)
+    @pytest.mark.parametrize("index", [0, 1, 2])
+    def test_boundaries_with_real_scale(self, key: str, index: int) -> None:
+        """Adjacent-float brackets around each cutoff with the real 10,000 scale.
+
+        ``d_lo`` is the largest deviation whose SSD is below the cutoff (or at
+        it, for the inclusive non_benford cutoff); ``d_hi`` is the next float.
+        """
+        cutoff = SSD_CUTOFFS[key][index]
+        k = NUM_BINS[key]
+        inclusive = index == 2
+
+        def inside(d: float) -> bool:
+            v = self._ssd_of(d, k, key).ssd
+            return v <= cutoff if inclusive else v < cutoff
+
+        d = float(np.sqrt(cutoff / SSD_SCALE))
+        while not inside(d):
+            d = float(np.nextafter(d, -np.inf))
+        while inside(float(np.nextafter(d, np.inf))):
+            d = float(np.nextafter(d, np.inf))
+        d_hi = float(np.nextafter(d, np.inf))
+
+        lo, hi = self._ssd_of(d, k, key), self._ssd_of(d_hi, k, key)
+        lower = [SSDBand.IDEAL, SSDBand.ACCEPTABLE, SSDBand.MARGINAL][index]
+        upper = [SSDBand.ACCEPTABLE, SSDBand.MARGINAL, SSDBand.NON_BENFORD][index]
+        assert lo.band == lower
+        assert hi.band == upper
+
+    def test_first_digit_two_is_acceptable(self) -> None:
+        # 2.0 is reachable exactly with the real scale on one bin.
+        d = float(np.sqrt(2.0 / SSD_SCALE))
+        while self._ssd_of(d, 9, "first").ssd < 2.0:
+            d = float(np.nextafter(d, np.inf))
+        result = self._ssd_of(d, 9, "first")
+        assert result.ssd == 2.0
+        assert result.band == SSDBand.ACCEPTABLE
+
+    # -- validation ----------------------------------------------------------
+
+    def test_unequal_lengths_raise(self) -> None:
+        with pytest.raises(ValueError, match="same length"):
+            ssd_test(np.zeros(9), np.zeros(10), "first")
+
+    def test_wrong_bin_count_raises(self) -> None:
+        with pytest.raises(ValueError, match="expects 9 bins"):
+            ssd_test(np.zeros(10), np.zeros(10), "first")
+
+    def test_unknown_key_raises(self) -> None:
+        with pytest.raises(ValueError, match="valid keys") as exc:
+            ssd_test(np.zeros(10), np.zeros(10), "third")  # type: ignore[arg-type]
+        for key in SSD_CUTOFFS:
+            assert key in str(exc.value)
 
 
 # ---------------------------------------------------------------------------

@@ -15,11 +15,15 @@ Professional-grade Benford's Law analysis toolkit for forensic accounting, audit
 Existing Benford's Law packages on PyPI cover first-digit chi-square and not much else. Most are unmaintained. `pybenford` implements the complete Nigrini forensic accounting workflow from *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection* (Nigrini, 2012):
 
 - MAD conformity classification with Nigrini's empirical thresholds (close, acceptable, marginally acceptable, nonconformity)
+- SSD (sum of squared deviations) distance bands from Kossovsky (2014), with the sampling floor for the sample size
 - Distortion factor model for detecting overstatement vs. understatement
 - Second-order test on differences of sorted values
 - Summation test with uniform 1/90 expectation
 - Mantissa arc test (Alexander, 2009, as presented in Nigrini, 2012, Ch. 7) with L-squared statistic
 - Number duplication analysis
+- Record drill-down: the input positions and original values behind any digit or digit combination
+- Order-of-magnitude report (Kossovsky's OOM and OMV), information only
+- Kossovsky's Digital Development Pattern test on the first and second digits
 - All standard digit tests: first, second, third, first-two, first-three, last-two
 - Z-statistic with Fleiss continuity correction, chi-square, Kolmogorov-Smirnov
 - Publication-quality matplotlib visualizations
@@ -81,6 +85,7 @@ print(BenfordAnalysis(data).first_digit())
      9    151    4.80%     4.58%      0.57
 -------------------------------------------------------
  MAD:        0.0036 — Close Conformity
+ SSD:        1.98 — Ideal (floor 2.65)
  Chi-Square: 5.6231  (critical: 15.5073) — Pass
  KS:         0.0098  (critical: 0.0242)  — Pass
 =======================================================
@@ -106,6 +111,7 @@ print(BenfordAnalysis(data).first_two_digits())
     76      8    0.25%     0.57%      2.22  *
 -------------------------------------------------------
  MAD:        0.0016 — Acceptable Conformity
+ SSD:        3.53 — Acceptable (floor 3.13)
  Chi-Square: 111.1969  (critical: 112.0220) — Pass
  KS:         0.0118  (critical: 0.0242)  — Pass
 =======================================================
@@ -118,6 +124,9 @@ result = analysis.first_digit()
 
 result.mad                     # 0.0036
 result.mad_conformity          # "close_conformity"
+result.ssd                     # 1.98 (Kossovsky's percent scale)
+result.ssd_band                # "ideal"
+result.ssd_null_mean           # 2.65 (sampling floor)
 result.chi_square              # 5.6231
 result.chi_square_significant  # False
 result.ks_statistic            # 0.0098
@@ -171,6 +180,8 @@ from pybenford.visualization import plot_z_scores
 fig, ax = plot_z_scores(result, critical_value=1.96)
 ```
 
+The mantissa plots take only a `MantissaArcResult`: the old `data` argument of `plot_mantissa_arc` and raw-array input to `plot_ordered_mantissas` were removed in 0.3.0.
+
 ## Available Tests
 
 | Method | Description | Reference |
@@ -187,6 +198,88 @@ fig, ax = plot_z_scores(result, critical_value=1.96)
 | `mantissa_arc()` | Uniformity of mantissas on unit circle | Nigrini Ch. 7 |
 | `number_duplication()` | Most frequently duplicated values | Nigrini Ch. 6 |
 
+## Drill-Down
+
+`drill_down(test, digits)` returns the records behind one or more bins of a digit test, the step Nigrini (2012) uses to find "the specific numbers that were causing the spikes" (Ch. 6, p. 117; his Fig. 6.13 on pp. 127-128 lists the amounts for one first-two digit combination, largest first). On the census `data` above, first-two digits 66 is flagged:
+
+```python
+analysis = BenfordAnalysis(data)
+spike = analysis.drill_down("first_two_digits", 66)
+print(len(spike.positions), "of", spike.n_tested)
+print(spike.positions[:5])
+print(spike.values[:5])
+```
+
+```
+33 of 3144
+[1797   36  326 1195 1137]
+[667601. 665742. 663982.  66848.  66846.]
+```
+
+`positions` are 0-based positions in the input (for a pandas Series, use `series.iloc[spike.positions]`), `values` are the original signed values, sorted by absolute value, largest first. Accepted tests: `first_digit`, `second_digit`, `third_digit`, `first_two_digits`, `first_three_digits`, `last_two_digits` and `summation` (first-two digits). `second_order` is not accepted: its records are differences between sorted neighbours, not input rows.
+
+## Order of Magnitude
+
+`magnitude()` reports Kossovsky's (2014) two spread measures on the cleaned data: OOM = log10(max) − log10(min) (p. 33) and OMV = log10(P90) − log10(P10) (pp. 34, 187). Kossovsky gives OMV > 3 as the rule (p. 34) and finds about 2.2 enough in simulations (p. 274). pybenford reports both without a verdict: the census data below have OMV 1.68, under both, yet close conformity on the first-digit MAD.
+
+```python
+print(BenfordAnalysis(data).magnitude())
+```
+
+```
+=======================================================
+  Order of Magnitude  (n=3,144)
+=======================================================
+ Minimum:  52               Maximum:  9,694,934
+ P10:      4,810.8          P90:      227,641.8
+-------------------------------------------------------
+ OOM = log10(Max) - log10(Min):   5.27
+ OMV = log10(P90) - log10(P10):   1.68
+-------------------------------------------------------
+ Kossovsky (2014): OMV > 3 (p. 34); about 2.2 in
+ simulations (p. 274). Information only.
+=======================================================
+```
+
+## Digital Development Pattern
+
+`digital_development(order=1)` runs Kossovsky's (2014, Ch. 43) Digital Development Pattern test. The data are split at integral powers of ten and each interval's digit distribution is measured on its own (p. 149). Real-life data usually develop from a skew toward high digits in their lowest intervals to a skew toward low digits in their highest. The skew is measured as ES12 (first digits 1 and 2 against Benford, p. 150) and SPD (p. 155), regressed on the interval index, and read at both ends (pp. 151-153). Edge intervals holding less than 0.1% of the data are dropped (p. 150). `order=2` runs the second-digit version with ES04 and SPD2 (pp. 160-161).
+
+```python
+print(BenfordAnalysis(data).digital_development())
+```
+
+```
+=======================================================
+  Digital Development Pattern  (first digit, L=5)
+=======================================================
+ Interval               Count   Share     ES12      SPD
+ [10^1, 10^2)               2   0.06%  dropped
+ [10^2, 10^3)              34   1.08%   -44.77   -10.21
+ [10^3, 10^4)             701  22.30%   -26.17    -5.92
+ [10^4, 10^5)           1,786  56.81%     6.04     1.55
+ [10^5, 10^6)             571  18.16%    17.96     3.25
+ [10^6, 10^7)              50   1.59%    40.29     6.97
+-------------------------------------------------------
+                     Left    Right   Sum |x|
+ ES12              -44.18   +41.52    135.23
+ SPD                -9.58    +7.84     27.91
+-------------------------------------------------------
+ Test I (endpoints):   ES12 Pass   SPD Pass
+ Test II (spread):     ES12 Pass   SPD Pass
+ Author's empirical thresholds (Kossovsky 2014, p. 159)
+=======================================================
+```
+
+| Order | Test | ES rule | SPD rule | Page |
+|-------|------|---------|----------|------|
+| First digit | I (endpoints) | ES12(left) < −25% and ES12(right) > +25% | SPD(left) < −4 and SPD(right) > +5 | 159 |
+| First digit | II (spread) | Σ\|ES12\| > 110% | Σ\|SPD\| > 18 | 159 |
+| Second digit | III (endpoints) | ES04(left) < −2% and ES04(right) > +6% | SPD2(left) < −1.0 and SPD2(right) > +1.0 | 161 |
+| Second digit | IV (spread) | Σ\|ES04\| > 15% | Σ\|SPD2\| > 3 | 161 |
+
+All thresholds are the author's empirical ones, "based on the studies and careful observations of actual results from a diverse set of real-life random data performed by the author" (p. 152). Test II and IV sums grow with the number of intervals, and the source makes no adjustment for it.
+
 ## Statistical Measures
 
 Each digit test result includes:
@@ -195,6 +288,7 @@ Each digit test result includes:
 - Chi-square goodness-of-fit with critical value
 - Kolmogorov-Smirnov statistic with critical value
 - MAD (Mean Absolute Deviation) with Nigrini's conformity classification
+- SSD (Sum of Squared Deviations) with Kossovsky's distance band and its sampling floor
 - Per-bin significance flags at configurable alpha
 
 ### MAD Conformity Thresholds
@@ -207,6 +301,21 @@ MAD is the preferred conformity measure because chi-square and KS become overly 
 | Second digit | ≤ 0.008 | ≤ 0.010 | ≤ 0.012 | > 0.012 |
 | First two digits | ≤ 0.0012 | ≤ 0.0018 | ≤ 0.0022 | > 0.0022 |
 | First three digits | ≤ 0.00036 | ≤ 0.00044 | ≤ 0.00050 | > 0.00050 |
+
+### SSD Distance Bands
+
+SSD is Kossovsky's sum of squared deviations on the percent scale, `SSD = 10000 * sum((Po - Pe)^2)` (Kossovsky 2014, p. 130). It is a distance, not a conformity test (p. 128). The bands are from p. 132; "marginal" is pybenford's label for the band Kossovsky leaves unnamed.
+
+| Test | Ideal | Acceptable | Marginal | Non-Benford |
+|------|-------|------------|----------|-------------|
+| First digit | < 2 | 2 to < 25 | 25 to 100 | > 100 |
+| Second digit | < 2 | 2 to < 10 | 10 to 50 | > 50 |
+| First two digits | < 2 | 2 to < 10 | 10 to 50 | > 50 |
+| Last two digits | < 4 | 4 to < 40 | 40 to 100 | > 100 |
+
+Bounds are strict, following the text's "below" and "over": an SSD of exactly 2.0 on the first digit is acceptable, and exactly 100.0 is marginal (unlike MAD's inclusive bounds). The third digit, first-three digits and second-order tests have no published cutoffs and report `ssd_band == "not_applicable"`.
+
+Even a perfect Benford sample has an expected SSD of `10000 * (1 - sum(Pe^2)) / N` (reported as `ssd_null_mean` and printed as the floor), so with fewer than a few thousand records even perfect Benford data is expected to land above the "ideal" cutoff.
 
 ## References
 

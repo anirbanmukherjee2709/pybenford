@@ -94,7 +94,9 @@ Checked against the source code of the versions above.
 | Summation test | first-two digits | first, first-two and first-three digits | no |
 | Mantissa arc test | yes, with Rayleigh p-value | arc plot and centre of gravity, no p-value; mantissa mean, variance, skewness, kurtosis and K-S against uniform | no |
 | Number duplication | yes | yes | no |
+| Drill-down to the records behind a bin | yes, positions and original values, largest first | no method | no |
 | Distortion factor model | yes | no | no |
+| Kossovsky's Digital Development Pattern | first and second digit, Tests I to IV | no | no |
 | Data profile | yes | no | no |
 | Negative numbers | `sign_filter="all"`, `"positive"` or `"negative"` | `sign="all"`, `"pos"` or `"neg"` | dropped: keeps values ≥ 1 (≥ 10 for first-two digits) |
 | Per-digit Z-statistics | yes | yes | no |
@@ -102,6 +104,7 @@ Checked against the source code of the versions above.
 | K-S | Nigrini's, on cumulative proportions | Nigrini's, on cumulative proportions | `scipy.stats.ks_2samp` on the observed and expected count vectors |
 | MAD with Nigrini's conformity bands | first, second, first-two and first-three digits | first, second, first-two and first-three digits | first-two digits only; other tests are labelled from Excess MAD |
 | Excess MAD | no | no | yes |
+| Kossovsky's SSD distance bands | first, second, first-two and last-two digits; SSD value only for the other digit tests | no | no |
 | MSE, Bhattacharyya, Kullback-Leibler | no | yes | no |
 | Rolling MAD and MSE | no | yes | no |
 | Fisher-combined p-value | no | no | yes, chi-square with K-S |

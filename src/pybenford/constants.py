@@ -39,6 +39,8 @@ from typing import Final
 
 __all__ = [
     "CRIT_KS",
+    "DDP_CUTOFFS",
+    "DDP_EDGE_SHARE",
     "DF_EXPECTED_MEAN",
     "DF_SD_CONSTANT",
     "FIRST_DIGIT_PROBS",
@@ -51,6 +53,8 @@ __all__ = [
     "MIN_SAMPLE_SIZE_RECOMMENDED",
     "NUM_BINS",
     "SECOND_DIGIT_PROBS",
+    "SSD_CUTOFFS",
+    "SSD_SCALE",
     "SUMMATION_EXPECTED",
     "THIRD_DIGIT_PROBS",
 ]
@@ -211,6 +215,64 @@ MAD is the preferred conformity measure because it does not scale with
 exhibit at large sample sizes (Nigrini §7, particularly for ``N >
 25,000``). No MAD thresholds exist for the last-two-digits test, which
 is a uniformity test rather than a Benford conformity test.
+"""
+
+
+# ---------------------------------------------------------------------------
+# Sum of Squared Deviations distance bands (Kossovsky 2014, §38)
+# ---------------------------------------------------------------------------
+
+SSD_SCALE: Final[float] = 10_000.0
+"""Kossovsky (2014) p. 130: SSD = 10000 * sum((Po - Pe)**2), i.e. on percents."""
+
+SSD_CUTOFFS: Final[dict[str, tuple[float, float, float]]] = {
+    "first": (2.0, 25.0, 100.0),
+    "second": (2.0, 10.0, 50.0),
+    "first_two": (2.0, 10.0, 50.0),
+    "last_two": (4.0, 40.0, 100.0),
+}
+"""(ideal_below, acceptable_below, non_benford_above), Kossovsky (2014) p. 132.
+
+Strict bounds, following the text's "below" and "over". "second" is the
+second digit (Kossovsky's "second order"), never Nigrini's second-order test.
+"""
+
+
+# ---------------------------------------------------------------------------
+# Digital Development Pattern (Kossovsky 2014, Ch. 43)
+# ---------------------------------------------------------------------------
+
+DDP_EDGE_SHARE: Final[float] = 0.001
+"""Edge intervals holding "less than 0.1% of overall data" are dropped (Kossovsky 2014, p. 150)."""
+
+DDP_CUTOFFS: Final[dict[int, dict[str, tuple[float, int]]]] = {
+    1: {
+        "es_left": (-25.0, 159),
+        "es_right": (25.0, 159),
+        "spd_left": (-4.0, 159),
+        "spd_right": (5.0, 159),
+        "es_abs_sum": (110.0, 159),
+        "spd_abs_sum": (18.0, 159),
+    },
+    2: {
+        "es_left": (-2.0, 161),
+        "es_right": (6.0, 161),
+        "spd_left": (-1.0, 161),
+        "spd_right": (1.0, 161),
+        "es_abs_sum": (15.0, 161),
+        "spd_abs_sum": (3.0, 161),
+    },
+}
+"""Digital Development Pattern thresholds as ``(value, page)``, keyed by digit order.
+
+Kossovsky (2014): the author's empirical thresholds, "based on the studies
+and careful observations of actual results from a diverse set of real-life
+random data performed by the author" (p. 152). Order 1 (first digit, ES12
+and SPD), p. 159: Test I passes when ``es_left < -25`` and ``es_right > 25``
+(SPD: ``< -4`` and ``> 5``); Test II when ``sum|ES12| > 110`` (SPD: ``> 18``).
+Order 2 (second digit, ES04 and SPD2), p. 161: Test III passes when
+``es_left < -2`` and ``es_right > 6`` (SPD2: ``< -1.0`` and ``> 1.0``);
+Test IV when ``sum|ES04| > 15`` (SPD2: ``> 3``). ES values are in percent.
 """
 
 

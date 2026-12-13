@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+from typing import Literal
 
 import numpy as np
 import numpy.typing as npt
@@ -15,6 +16,8 @@ from pybenford.constants import (
     DF_SD_CONSTANT,
     MAD_CONFORM,
     NUM_BINS,
+    SSD_CUTOFFS,
+    SSD_SCALE,
 )
 from pybenford.digits import collapse_numbers, extract_mantissa
 
@@ -26,11 +29,14 @@ __all__ = [
     "KSResult",
     "MADResult",
     "MantissaArcResult",
+    "SSDBand",
+    "SSDResult",
     "chi_square_test",
     "distortion_factor_test",
     "ks_test",
     "mad_test",
     "mantissa_arc_test",
+    "ssd_test",
     "sum_squared_differences",
     "z_pvalue",
     "z_significant",
@@ -59,6 +65,23 @@ class DigitTest(Enum):
     SECOND = "second"
     FIRST_TWO = "first_two"
     FIRST_THREE = "first_three"
+
+
+SSDKey = Literal["first", "second", "first_two", "last_two"]
+"""Tests that have SSD cutoffs in Kossovsky (2014) p. 132.
+
+``"second"`` is the second-digit test (Kossovsky's "second order"), never
+Nigrini's second-order test.
+"""
+
+
+class SSDBand(Enum):
+    """Distance band from Kossovsky (2014) p. 132. Not a conformity test."""
+
+    IDEAL = "ideal"
+    ACCEPTABLE = "acceptable"
+    MARGINAL = "marginal"
+    NON_BENFORD = "non_benford"
 
 
 # ---------------------------------------------------------------------------
@@ -94,6 +117,21 @@ class MADResult:
     conformity: ConformityLevel
     digit_test: DigitTest
     thresholds: dict[str, float]
+
+
+@dataclass(frozen=True)
+class SSDResult:
+    """Result of Kossovsky's Sum of Squared Deviations distance band.
+
+    ``ssd`` is on the percent scale; ``key`` is one of ``"first"``,
+    ``"second"``, ``"first_two"``, ``"last_two"``; ``cutoffs`` holds the
+    ``"ideal"``, ``"acceptable"`` and ``"non_benford"`` bounds used.
+    """
+
+    ssd: float
+    band: SSDBand
+    key: str
+    cutoffs: dict[str, float]
 
 
 @dataclass(frozen=True)
@@ -488,7 +526,10 @@ def sum_squared_differences(
     observed: npt.NDArray[np.floating],
     expected: npt.NDArray[np.floating],
 ) -> float:
-    """Sum of squared differences between observed and expected proportions."""
+    """Sum of squared differences between observed and expected proportions.
+
+    Proportion scale; Kossovsky's SSD is 10,000 × this value, see `ssd_test`.
+    """
     if len(observed) != len(expected):
         raise ValueError(
             f"observed and expected must have same length, got {len(observed)} and {len(expected)}"
@@ -496,6 +537,77 @@ def sum_squared_differences(
     obs = np.asarray(observed, dtype=np.float64)
     exp = np.asarray(expected, dtype=np.float64)
     return float(np.sum((obs - exp) ** 2))
+
+
+def ssd_test(
+    observed: npt.NDArray[np.floating],
+    expected: npt.NDArray[np.floating],
+    key: SSDKey,
+) -> SSDResult:
+    """Kossovsky's Sum of Squared Deviations with its distance band.
+
+    ``SSD = 10000 * sum((Po - Pe) ** 2)`` on proportions, i.e. the sum of
+    squared deviations in percentage points (Kossovsky 2014, p. 130).
+    Kossovsky is explicit that SSD is a distance, not a conformity test:
+    "we are not seeking to measure compliance or conformity with Benford's
+    Law" (p. 128), and he calls the cutoffs "arbitrary" (p. 132).
+
+    Bands (p. 132) use strict bounds, following the text's "below" and
+    "over": ``ssd < ideal`` is ideal, ``ssd < acceptable`` is acceptable,
+    ``ssd <= non_benford`` is marginal, anything above is non-Benford. So
+    an SSD of exactly 2.0 on the first digit is acceptable and exactly
+    100.0 is marginal. This differs on purpose from MAD's inclusive
+    ``<=`` zones (Nigrini Table 7.1). "marginal" is pybenford's label for
+    the band Kossovsky leaves unnamed.
+
+    For ``key="last_two"``, Kossovsky drops small values before the
+    last-two-digits test ("those cities and town with less than 1,000
+    inhabitants should be eliminated", p. 130). pybenford keeps them;
+    the band applies to pybenford's last-two-digits definition.
+
+    Parameters
+    ----------
+    observed : array of observed proportions
+    expected : array of expected proportions
+    key : ``"first"``, ``"second"`` (the second digit, Kossovsky's
+        "second order"), ``"first_two"`` or ``"last_two"``
+
+    Raises
+    ------
+    ValueError
+        On an unknown *key*, unequal lengths, or a bin count that does not
+        match *key*.
+    """
+    if key not in SSD_CUTOFFS:
+        raise ValueError(f"unknown SSD key {key!r}; valid keys: {sorted(SSD_CUTOFFS)}")
+    if len(observed) != len(expected):
+        raise ValueError(
+            f"observed and expected must have same length, got {len(observed)} and {len(expected)}"
+        )
+    expected_bins = NUM_BINS[key]
+    if len(observed) != expected_bins:
+        raise ValueError(f"{key} SSD expects {expected_bins} bins, got {len(observed)}")
+
+    obs = np.asarray(observed, dtype=np.float64)
+    exp = np.asarray(expected, dtype=np.float64)
+    ssd = float(SSD_SCALE * np.sum((obs - exp) ** 2))
+
+    ideal, acceptable, non_benford = SSD_CUTOFFS[key]
+    if ssd < ideal:
+        band = SSDBand.IDEAL
+    elif ssd < acceptable:
+        band = SSDBand.ACCEPTABLE
+    elif ssd <= non_benford:
+        band = SSDBand.MARGINAL
+    else:
+        band = SSDBand.NON_BENFORD
+
+    return SSDResult(
+        ssd=ssd,
+        band=band,
+        key=key,
+        cutoffs={"ideal": ideal, "acceptable": acceptable, "non_benford": non_benford},
+    )
 
 
 # ---------------------------------------------------------------------------
