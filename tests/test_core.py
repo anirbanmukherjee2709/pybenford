@@ -484,3 +484,163 @@ class TestSSDFields:
         r = ba.first_digit()
         assert r.ssd > 100.0
         assert r.ssd_band == "non_benford"
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Drill-down (Nigrini 2012, Ch. 6)
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+_DRILL_TO_RESULT = {
+    "first_digit": "first_digit",
+    "second_digit": "second_digit",
+    "third_digit": "third_digit",
+    "first_two_digits": "first_two_digits",
+    "first_three_digits": "first_three_digits",
+    "last_two_digits": "last_two_digits",
+    "summation": "first_two_digits",
+}
+
+
+class TestDrillDown:
+    @staticmethod
+    def _signed_data() -> np.ndarray:  # type: ignore[type-arg]
+        rng = np.random.default_rng(7)
+        data = np.round(_benford_data(5000, seed=3), 2)
+        signs = np.where(rng.uniform(size=data.size) < 0.3, -1.0, 1.0)
+        return data * signs
+
+    @pytest.mark.parametrize("test", list(_DRILL_TO_RESULT))
+    def test_counts_match_test_result(self, test: str) -> None:
+        ba = BenfordAnalysis(self._signed_data())
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            ref = getattr(ba, _DRILL_TO_RESULT[test])()
+        for digit, count in zip(ref.digits, ref.counts, strict=True):
+            dd = ba.drill_down(test, int(digit))  # type: ignore[arg-type]
+            assert len(dd.positions) == count
+            assert np.all(dd.bins == digit)
+        assert ba.drill_down(test, ref.digits.tolist()).n_tested == ref.n  # type: ignore[arg-type]
+
+    def test_values_are_original_signed(self) -> None:
+        data = self._signed_data()
+        ba = BenfordAnalysis(data)
+        dd = ba.drill_down("first_two_digits", list(range(10, 100)))
+        assert len(dd.positions) == ba.n
+        np.testing.assert_array_equal(dd.values, data[dd.positions])
+        assert np.any(dd.values < 0)
+        assert dd.positions.dtype == np.int64
+        assert dd.values.dtype == np.float64
+        assert dd.bins.dtype == np.int64
+
+    def test_sorted_by_abs_desc_with_stable_ties(self) -> None:
+        data = [26.0, -2600.0, 265.0, 2600.0, 26.5, -26.0, 1000.0]
+        dd = BenfordAnalysis(data).drill_down("summation", 26)
+        np.testing.assert_array_equal(dd.values, [-2600.0, 2600.0, 265.0, 26.5, 26.0, -26.0])
+        np.testing.assert_array_equal(dd.positions, [1, 3, 2, 4, 0, 5])
+
+    def test_digits_field_and_multiple_bins(self) -> None:
+        dd = BenfordAnalysis([11.0, 22.0, 33.0, 2.5]).drill_down("first_digit", [2, 3])
+        np.testing.assert_array_equal(dd.digits, [2, 3])
+        np.testing.assert_array_equal(dd.values, [33.0, 22.0, 2.5])
+        np.testing.assert_array_equal(dd.bins, [3, 2, 2])
+        assert dd.test_name == "first_digit"
+        assert dd.n_tested == 4
+
+    def test_second_order_raises(self) -> None:
+        ba = BenfordAnalysis(_benford_data())
+        with pytest.raises(ValueError, match="second_order"):
+            ba.drill_down("second_order", 26)  # type: ignore[arg-type]
+
+    def test_unknown_test_raises(self) -> None:
+        ba = BenfordAnalysis(_benford_data())
+        with pytest.raises(ValueError, match="unknown test"):
+            ba.drill_down("fourth_digit", 1)  # type: ignore[arg-type]
+
+    @pytest.mark.parametrize(
+        ("test", "digit", "rng_text"),
+        [
+            ("first_digit", 0, "1 to 9"),
+            ("second_digit", 10, "0 to 9"),
+            ("first_two_digits", 9, "10 to 99"),
+            ("first_three_digits", 1000, "100 to 999"),
+            ("last_two_digits", 100, "0 to 99"),
+            ("summation", 100, "10 to 99"),
+        ],
+    )
+    def test_out_of_range_digit_raises(self, test: str, digit: int, rng_text: str) -> None:
+        ba = BenfordAnalysis(_benford_data())
+        with pytest.raises(ValueError, match=rng_text):
+            ba.drill_down(test, digit)  # type: ignore[arg-type]
+
+    def test_empty_bin_returns_empty_arrays(self) -> None:
+        dd = BenfordAnalysis([11.0, 12.0, 13.0]).drill_down("first_digit", 9)
+        assert dd.positions.size == 0
+        assert dd.values.size == 0
+        assert dd.bins.size == 0
+        assert dd.n_tested == 3
+
+    def test_positions_survive_cleaning_drops(self) -> None:
+        data = [np.nan, 15.0, 0.0, -17.0, 120.0, np.inf, -1.5, 0.0, 19.0, 3.0]
+        ba = BenfordAnalysis(data)
+        dd = ba.drill_down("first_digit", 1)
+        np.testing.assert_array_equal(dd.positions, [4, 8, 3, 1, 6])
+        np.testing.assert_array_equal(dd.values, [120.0, 19.0, -17.0, 15.0, -1.5])
+
+        pos = BenfordAnalysis(data, sign_filter="positive").drill_down("first_digit", 1)
+        np.testing.assert_array_equal(pos.positions, [4, 8, 1])
+
+        neg = BenfordAnalysis(data, sign_filter="negative").drill_down("first_digit", 1)
+        np.testing.assert_array_equal(neg.positions, [3, 6])
+        np.testing.assert_array_equal(neg.values, [-17.0, -1.5])
+
+        small = BenfordAnalysis(data, min_abs_value=10.0).drill_down("first_digit", [1, 3])
+        np.testing.assert_array_equal(small.positions, [4, 8, 3, 1])
+
+    def test_pandas_iloc(self) -> None:
+        pd = pytest.importorskip("pandas")
+        s = pd.Series([15.0, np.nan, 250.0, 1.2], index=["a", "b", "c", "d"])
+        dd = BenfordAnalysis(s).drill_down("first_digit", 1)
+        assert list(s.iloc[dd.positions].index) == ["a", "d"]
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Order-of-magnitude report (Kossovsky 2014)
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+class TestMagnitude:
+    def test_kossovsky_p175_omv(self) -> None:
+        # p. 175, US county area: P90 = 1843.1, P10 = 286.0, OMV = 0.81.
+        assert np.log10(1843.1) - np.log10(286.0) == pytest.approx(0.81, abs=0.005)
+        # n = 11 puts the 10th and 90th percentiles exactly on the 2nd and 10th
+        # sorted values under linear interpolation.
+        data = [100.0, 286.0, 300.0, 400.0, 500.0, 600.0, 700.0, 800.0, 900.0, 1843.1, 5000.0]
+        m = BenfordAnalysis(data).magnitude()
+        assert m.p10 == pytest.approx(286.0)
+        assert m.p90 == pytest.approx(1843.1)
+        assert m.omv == pytest.approx(np.log10(1843.1) - np.log10(286.0))
+        assert m.omv == pytest.approx(0.81, abs=0.005)
+        assert m.oom == pytest.approx(np.log10(5000.0) - np.log10(100.0))
+        assert m.minimum == 100.0
+        assert m.maximum == 5000.0
+        assert m.n == 11
+
+    def test_single_record_gives_zero(self) -> None:
+        m = BenfordAnalysis([123.0]).magnitude()
+        assert m.oom == 0.0
+        assert m.omv == 0.0
+
+    def test_constant_data_gives_zero(self) -> None:
+        m = BenfordAnalysis([42.0] * 50).magnitude()
+        assert m.oom == 0.0
+        assert m.omv == 0.0
+
+    def test_respects_sign_filter(self) -> None:
+        data = [-1000.0, -10.0, 5.0, 50_000.0]
+        neg = BenfordAnalysis(data, sign_filter="negative").magnitude()
+        assert neg.minimum == 10.0
+        assert neg.maximum == 1000.0
+        assert neg.oom == pytest.approx(2.0)
+        allm = BenfordAnalysis(data).magnitude()
+        assert allm.oom == pytest.approx(np.log10(50_000.0) - np.log10(5.0))

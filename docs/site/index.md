@@ -24,7 +24,7 @@ print(analysis.first_two_digits())
 
 - **Digit tests**: [first digit](tests/first-digit.md), [second digit](tests/second-digit.md), [third digit](tests/third-digit.md), [first-two digits](tests/first-two-digits.md), [first-three digits](tests/first-three-digits.md), [last-two digits](tests/last-two-digits.md).
 - **Advanced tests**: [second-order](tests/second-order.md), [summation](tests/summation.md).
-- **Associated tests**: [number duplication](tests/number-duplication.md), [distortion factor model](tests/distortion-factor.md).
+- **Associated tests**: [number duplication](tests/number-duplication.md), [distortion factor model](tests/distortion-factor.md), [drill-down](tests/drill-down.md) to the records behind a spike, Kossovsky's [order of magnitude](tests/magnitude.md).
 - **Conformity**: [MAD with Nigrini's critical values](conformity/mad.md), [Kossovsky's SSD distance bands](conformity/ssd.md), per-digit [Z-statistics, chi-square and K-S](conformity/z-chi-square-ks.md), and the [mantissa arc test](tests/mantissa-arc.md).
 - **Data preparation**: Nigrini's [data profile, sign filtering and sample size warnings](data-preparation.md).
 - **Plots**: six matplotlib plot functions that return `(Figure, Axes)`, with the optional `plot` extra.
@@ -57,6 +57,8 @@ tests/summation
 tests/number-duplication
 tests/distortion-factor
 tests/mantissa-arc
+tests/drill-down
+tests/magnitude
 ```
 
 ```{toctree}

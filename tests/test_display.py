@@ -397,3 +397,47 @@ class TestDuplicationResultStr:
         lines = str(r).split("\n")
         assert lines[0] == "=" * 55
         assert lines[-1] == "=" * 55
+
+
+# ---------------------------------------------------------------------------
+# MagnitudeResult.__str__
+# ---------------------------------------------------------------------------
+
+
+class TestMagnitudeResultStr:
+    @staticmethod
+    def _make(**kw: float) -> object:
+        from pybenford.core import MagnitudeResult
+
+        base = {
+            "oom": 5.27,
+            "omv": 1.68,
+            "minimum": 52.0,
+            "maximum": 9_694_934.0,
+            "p10": 4810.8,
+            "p90": 227_641.8,
+            "n": 3144,
+        }
+        base.update(kw)
+        return MagnitudeResult(**base)  # type: ignore[arg-type]
+
+    def test_fields_and_note(self):
+        s = str(self._make())
+        assert "OOM = log10(Max) - log10(Min):   5.27" in s
+        assert "OMV = log10(P90) - log10(P10):   1.68" in s
+        flat = " ".join(line.strip() for line in s.split("\n"))
+        assert (
+            "Kossovsky (2014): OMV > 3 (p. 34); about 2.2 in simulations (p. 274). "
+            "Information only." in flat
+        )
+
+    def test_fits_width(self):
+        for kw in (
+            {},
+            {"minimum": 1.234567891e-300, "maximum": 9.999999999e300, "oom": 600.0},
+            {"p10": 123_456_789_012.0, "p90": 987_654_321_098.0, "n": 10**12},
+        ):
+            lines = str(self._make(**kw)).split("\n")
+            assert lines[0] == "=" * 55
+            assert lines[-1] == "=" * 55
+            assert max(len(ln) for ln in lines) <= 55

@@ -21,6 +21,8 @@ Existing Benford's Law packages on PyPI cover first-digit chi-square and not muc
 - Summation test with uniform 1/90 expectation
 - Mantissa arc test (Alexander, 2009, as presented in Nigrini, 2012, Ch. 7) with L-squared statistic
 - Number duplication analysis
+- Record drill-down: the input positions and original values behind any digit or digit combination
+- Order-of-magnitude report (Kossovsky's OOM and OMV), information only
 - All standard digit tests: first, second, third, first-two, first-three, last-two
 - Z-statistic with Fleiss continuity correction, chi-square, Kolmogorov-Smirnov
 - Publication-quality matplotlib visualizations
@@ -194,6 +196,49 @@ The mantissa plots take only a `MantissaArcResult`: the old `data` argument of `
 | `distortion_factor()` | Overstatement/understatement detection | Nigrini Ch. 6 |
 | `mantissa_arc()` | Uniformity of mantissas on unit circle | Nigrini Ch. 7 |
 | `number_duplication()` | Most frequently duplicated values | Nigrini Ch. 6 |
+
+## Drill-Down
+
+`drill_down(test, digits)` returns the records behind one or more bins of a digit test, the step Nigrini (2012) uses to find "the specific numbers that were causing the spikes" (Ch. 6, p. 117; his Fig. 6.13 on pp. 127-128 lists the amounts for one first-two digit combination, largest first). On the census `data` above, first-two digits 66 is flagged:
+
+```python
+analysis = BenfordAnalysis(data)
+spike = analysis.drill_down("first_two_digits", 66)
+print(len(spike.positions), "of", spike.n_tested)
+print(spike.positions[:5])
+print(spike.values[:5])
+```
+
+```
+33 of 3144
+[1797   36  326 1195 1137]
+[667601. 665742. 663982.  66848.  66846.]
+```
+
+`positions` are 0-based positions in the input (for a pandas Series, use `series.iloc[spike.positions]`), `values` are the original signed values, sorted by absolute value, largest first. Accepted tests: `first_digit`, `second_digit`, `third_digit`, `first_two_digits`, `first_three_digits`, `last_two_digits` and `summation` (first-two digits). `second_order` is not accepted: its records are differences between sorted neighbours, not input rows.
+
+## Order of Magnitude
+
+`magnitude()` reports Kossovsky's (2014) two spread measures on the cleaned data: OOM = log10(max) − log10(min) (p. 33) and OMV = log10(P90) − log10(P10) (pp. 34, 187). Kossovsky gives OMV > 3 as the rule (p. 34) and finds about 2.2 enough in simulations (p. 274). pybenford reports both without a verdict: the census data below have OMV 1.68, under both, yet close conformity on the first-digit MAD.
+
+```python
+print(BenfordAnalysis(data).magnitude())
+```
+
+```
+=======================================================
+  Order of Magnitude  (n=3,144)
+=======================================================
+ Minimum:  52               Maximum:  9,694,934
+ P10:      4,810.8          P90:      227,641.8
+-------------------------------------------------------
+ OOM = log10(Max) - log10(Min):   5.27
+ OMV = log10(P90) - log10(P10):   1.68
+-------------------------------------------------------
+ Kossovsky (2014): OMV > 3 (p. 34); about 2.2 in
+ simulations (p. 274). Information only.
+=======================================================
+```
 
 ## Statistical Measures
 

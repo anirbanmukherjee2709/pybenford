@@ -94,6 +94,7 @@ Checked against the source code of the versions above.
 | Summation test | first-two digits | first, first-two and first-three digits | no |
 | Mantissa arc test | yes, with Rayleigh p-value | arc plot and centre of gravity, no p-value; mantissa mean, variance, skewness, kurtosis and K-S against uniform | no |
 | Number duplication | yes | yes | no |
+| Drill-down to the records behind a bin | yes, positions and original values, largest first | no method | no |
 | Distortion factor model | yes | no | no |
 | Data profile | yes | no | no |
 | Negative numbers | `sign_filter="all"`, `"positive"` or `"negative"` | `sign="all"`, `"pos"` or `"neg"` | dropped: keeps values ≥ 1 (≥ 10 for first-two digits) |

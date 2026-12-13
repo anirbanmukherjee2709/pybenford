@@ -82,3 +82,14 @@ class TestCensusRegression:
             assert r.ssd == pytest.approx(ssd, rel=1e-9), method
             assert r.ssd_band == band, method
             assert r.ssd_null_mean == pytest.approx(floor, rel=1e-9), method
+
+    def test_locked_magnitude(self) -> None:
+        """Kossovsky OOM and OMV on the census data; recorded for 0.3.0."""
+        m = BenfordAnalysis(_load_county_populations()).magnitude()
+        assert m.n == 3144
+        assert m.minimum == 52.0
+        assert m.maximum == 9_694_934.0
+        assert m.p10 == pytest.approx(4810.8, rel=1e-9)
+        assert m.p90 == pytest.approx(227_641.8, rel=1e-9)
+        assert m.oom == pytest.approx(5.270541513253, rel=1e-9)
+        assert m.omv == pytest.approx(1.675034708687, rel=1e-9)

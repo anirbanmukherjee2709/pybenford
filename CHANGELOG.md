@@ -19,7 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   distance, not a conformity test (p. 128). Bounds are strict
 - `statistics.ssd_test`, `statistics.SSDResult`, `statistics.SSDBand`
 - `constants.SSD_CUTOFFS`, `constants.SSD_SCALE`
-- Docs site page "SSD distance bands"
+- `BenfordAnalysis.drill_down(test, digits)` and `DrillDownResult`: the input
+  positions and original signed values behind any bin of the first, second,
+  third, first-two, first-three, last-two digits or summation test, largest
+  absolute value first (Nigrini 2012, Ch. 6, pp. 117, 127-128)
+- `BenfordAnalysis.magnitude()` and `MagnitudeResult`: Kossovsky's order of
+  magnitude (OOM, p. 33) and order of magnitude of variability (OMV, pp. 34,
+  187). Information only, no verdict
+- Docs site pages "SSD distance bands", "Drill-down" and "Order of magnitude"
 
 ### Changed
 
