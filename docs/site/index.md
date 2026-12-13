@@ -1,0 +1,73 @@
+---
+myst:
+  html_meta:
+    description: "pybenford: Benford's Law analysis in Python for forensic accounting, auditing and fraud detection. Nigrini's digit tests, MAD conformity and plots."
+---
+
+# pybenford: Benford's Law in Python
+
+pybenford runs the Benford's Law tests used in forensic accounting, auditing and fraud detection, following Mark Nigrini's *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection* (2012).
+
+```bash
+pip install pybenford
+```
+
+```python
+from pybenford import BenfordAnalysis
+
+analysis = BenfordAnalysis(amounts)   # list, NumPy array, pandas or polars Series
+print(analysis.first_two_digits())
+```
+
+## What it covers
+
+- **Digit tests**: [first digit](tests/first-digit.md), [second digit](tests/second-digit.md), [third digit](tests/third-digit.md), [first-two digits](tests/first-two-digits.md), [first-three digits](tests/first-three-digits.md), [last-two digits](tests/last-two-digits.md).
+- **Advanced tests**: [second-order](tests/second-order.md), [summation](tests/summation.md).
+- **Associated tests**: [number duplication](tests/number-duplication.md), [distortion factor model](tests/distortion-factor.md), [mantissa arc](tests/mantissa-arc.md).
+- **Conformity**: [MAD with Nigrini's critical values](conformity/mad.md), and per-digit [Z-statistics, chi-square and K-S](conformity/z-chi-square-ks.md).
+- **Data preparation**: Nigrini's [data profile, sign filtering and sample size warnings](data-preparation.md).
+- **Plots**: six matplotlib plot functions that return `(Figure, Axes)`, with the optional `plot` extra.
+
+Every example on this site runs on the 2025 population estimates of the 3,144 US counties, and every printed result is generated from the code when the site is built. Start with the [Quickstart](quickstart.md).
+
+```{toctree}
+:hidden:
+:caption: Start
+
+install
+quickstart
+data-preparation
+```
+
+```{toctree}
+:hidden:
+:caption: Tests
+
+tests/first-digit
+tests/second-digit
+tests/third-digit
+tests/first-two-digits
+tests/first-three-digits
+tests/last-two-digits
+tests/second-order
+tests/summation
+tests/number-duplication
+tests/distortion-factor
+tests/mantissa-arc
+```
+
+```{toctree}
+:hidden:
+:caption: Conformity
+
+conformity/mad
+conformity/z-chi-square-ks
+```
+
+```{toctree}
+:hidden:
+:caption: Reference
+
+api
+references
+```
