@@ -74,7 +74,7 @@ for test in (
           f"flagged={int(r.significant_flags.sum())}/{len(r.digits)}")
 ```
 
-Each test has its own page with the full output, how to read it, and a plot:
+Each test has its own page with the full output, how to read it, and its plot where pybenford has one:
 
 | Method | Page |
 |---|---|

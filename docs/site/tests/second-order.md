@@ -12,7 +12,7 @@ myst:
 
 The second-order test sorts the values, takes the differences between consecutive values, and runs a first-two digits test (or first-three, with `digits="first_three"`) on those differences. Ties give zero differences, which are dropped, so N is smaller than for the other tests.
 
-Nigrini expects "almost Benford" results most of the time, and suggests reading the result with judgment or with MAD using "more liberal conformity bounds" than for the first-two digits test (Nigrini 2012, pp. 99-100). He gives no numbers for those bounds. pybenford labels the MAD with the standard first-two digits critical values, so a `Nonconformity` label here is not a finding by itself.
+Nigrini expects "almost Benford" results most of the time, and suggests reading the result with judgment or with MAD using "more liberal conformity bounds" than for the first-two digits test (Nigrini 2012, pp. 99-100). He gives no numbers for those bounds. pybenford labels the MAD with the standard first-two (or first-three) digits critical values, so a `Nonconformity` label here is not a finding by itself.
 
 For discrete data such as integer counts the result has a different shape: "a series of large spikes on the prime first-two digits" (p. 113), with the largest spike expected at 10 and smaller ones at 20, 30 and so on (p. 114). County populations are integers, so the census run below shows that pattern.
 
@@ -56,9 +56,9 @@ print(result)
 
 ## Read the result
 
-- `Z-Score` and `Sig`: the per-digit Z-statistic with a continuity correction (Nigrini 2012, Eq. 7.1). A `*` marks a bin whose Z exceeds the two-sided critical value for `alpha` (1.96 at the default 0.05). See [Z-statistic, chi-square and K-S](../conformity/z-chi-square-ks.md).
+- `Z-Score` and `*`: the per-digit Z-statistic with a continuity correction (Nigrini 2012, Eq. 7.1). A `*` marks a bin whose Z exceeds the two-sided critical value for `alpha` (1.96 at the default 0.05). See [Z-statistic, chi-square and K-S](../conformity/z-chi-square-ks.md).
 - `MAD`: mean absolute deviation, labelled with the standard first-two digits critical values (see above). See [MAD conformity levels](../conformity/mad.md).
-- `Chi-Square` and `KS`: whole-distribution tests whose critical values depend on N, so they reject more readily as N grows. Read them alongside MAD.
+- `Chi-Square` and `KS`: whole-distribution tests that take N into account, so they reject more readily as N grows. Read them alongside MAD.
 
 ## Plot it
 

@@ -16,7 +16,7 @@ $$\bar{x} = \frac{1}{N}\sum \cos(2\pi m_i), \qquad \bar{y} = \frac{1}{N}\sum \si
 
 Nigrini calls it "theoretically sound" but "very sensitive", tolerating "only small deviations from Benford's Law" (p. 170).
 
-**How pybenford reports it.** `L2` is the length of the mean vector, $\sqrt{\bar{x}^2 + \bar{y}^2}$. `p_value` is $e^{-N \cdot L2^2}$, the upper tail of the chi-squared distribution with 2 degrees of freedom, so a small `p_value` means the mantissas are not uniform. Nigrini's Eq. 7.18 uses $L^2$ for the squared length, and his Eq. 7.19 reports the complement, $1 - e^{-L^2 N}$ (p. 167).
+**How pybenford reports it.** `L2` is the length of the mean vector, $\sqrt{\bar{x}^2 + \bar{y}^2}$. `p_value` is $e^{-N \cdot \mathrm{L2}^2}$, the upper tail of the chi-squared distribution with 2 degrees of freedom, so a small `p_value` means the mantissas are not uniform. Nigrini's Eq. 7.18 uses $L^2$ for the squared length, and his Eq. 7.19 reports the complement, $1 - e^{-L^2 N}$ (p. 167).
 
 ## Run it
 

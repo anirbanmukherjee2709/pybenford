@@ -27,7 +27,7 @@ for alpha in (0.10, 0.05, 0.01):
     print(alpha, round(float(norm.ppf(1 - alpha / 2)), 3))
 ```
 
-Z is the right tool for drilling into which digits stand out, not for judging the whole distribution.
+Nigrini calls the Z-statistic "the correct test to test whether the actual proportion for a digit differs significantly from the expectation of Benford's Law" (p. 150). It judges one digit at a time; the two tests below judge the whole distribution.
 
 ## Chi-square (whole distribution)
 
