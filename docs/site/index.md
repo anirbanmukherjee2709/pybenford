@@ -33,6 +33,12 @@ How pybenford compares with benford_py and benfordslaw, run on the same data: [C
 
 Every example on this site runs on the 2025 population estimates of the 3,144 US counties, and every printed result is generated from the code when the site is built. Start with the [Quickstart](quickstart.md).
 
+## Project links
+
+- [pybenford on GitHub](https://github.com/anirbanmukherjee2709/pybenford): source code, issues and the changelog.
+- [pybenford on PyPI](https://pypi.org/project/pybenford/): releases.
+- [Benford's Law forensic workflow in Python](https://www.kaggle.com/code/anmukherjee/benford-s-law-forensic-workflow-in-python): a runnable Kaggle notebook that runs the Nigrini tests on the same 3,144 US counties, then plants a manipulation and shows which tests catch it.
+
 ```{toctree}
 :hidden:
 :caption: Start
