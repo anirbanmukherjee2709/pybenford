@@ -91,4 +91,4 @@ print(analysis.digital_development(order=2))
 ## Reference
 
 - Kossovsky, A.E. (2014). *Benford's Law: Theory, The General Law of Relative Quantities, and Forensic Fraud Detection Applications*. World Scientific. Ch. 43, pp. 149-162.
-- API: {py:meth}`pybenford.BenfordAnalysis.digital_development`, {py:class}`pybenford.core.DevelopmentResult`, {py:data}`pybenford.constants.DDP_CUTOFFS`.
+- API: {py:meth}`pybenford.BenfordAnalysis.digital_development`, {py:class}`pybenford.DevelopmentResult`, {py:data}`pybenford.constants.DDP_CUTOFFS`.
