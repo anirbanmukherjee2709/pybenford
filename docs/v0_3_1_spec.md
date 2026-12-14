@@ -51,3 +51,12 @@ Run on Python 3.10 with numpy 2.2.x (the CI lint-type job resolves numpy
 2. `ruff check src tests` and `ruff format --check src tests` pass.
 3. `mypy src` passes.
 4. `sphinx-build -W --keep-going -b html docs/site docs/_build/html` passes.
+
+## Follow-up: Zenodo DOI badge (after the v0.3.1 release)
+
+Zenodo archived the v0.3.1 GitHub Release on 2026-12-14: version DOI
+`10.5281/zenodo.25192346`, concept DOI `10.5281/zenodo.25192345` (record
+25192345). The README badge uses the concept DOI, which always resolves to
+the latest version, so it never needs updating on later releases. Badge image:
+`https://zenodo.org/badge/DOI/10.5281/zenodo.25192345.svg`. README only, no
+package change, no release needed.
