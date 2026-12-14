@@ -7,6 +7,7 @@ Professional-grade Benford's Law analysis toolkit for forensic accounting, audit
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Tests](https://img.shields.io/badge/tests-389%20passing-brightgreen)]()
 [![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)]()
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25192345.svg)](https://doi.org/10.5281/zenodo.25192345)
 
 **Documentation:** [anirbanmukherjee2709.github.io/pybenford](https://anirbanmukherjee2709.github.io/pybenford/), one page per test with worked examples.
 
