@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-14
+
+### Added
+
+- `DrillDownResult`, `MagnitudeResult` and `DevelopmentResult` are exported
+  from `pybenford`, so `from pybenford import DrillDownResult` works. The
+  `pybenford.core` paths still work
+- README links the Kaggle notebook that runs the Nigrini tests on the Census
+  county data
+
+### Fixed
+
+- Demo notebook: the first-two digits test cites Nigrini (2012) Ch. 4, not
+  Ch. 5
+
 ## [0.3.0] - 2026-12-13
 
 ### Added

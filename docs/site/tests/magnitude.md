@@ -77,4 +77,4 @@ A verdict built on either rule would reject data that conform. pybenford reports
 ## Reference
 
 - Kossovsky, A.E. (2014). *Benford's Law: Theory, The General Law of Relative Quantities, and Forensic Fraud Detection Applications*. World Scientific. pp. 33-34, 91, 175, 187, 274.
-- API: {py:meth}`pybenford.BenfordAnalysis.magnitude`, {py:class}`pybenford.core.MagnitudeResult`.
+- API: {py:meth}`pybenford.BenfordAnalysis.magnitude`, {py:class}`pybenford.MagnitudeResult`.

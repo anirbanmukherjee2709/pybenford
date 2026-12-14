@@ -39,13 +39,13 @@ Generated from the docstrings of the installed package.
 .. autoclass:: pybenford.DuplicationResult
    :no-members:
 
-.. autoclass:: pybenford.core.DrillDownResult
+.. autoclass:: pybenford.DrillDownResult
    :no-members:
 
-.. autoclass:: pybenford.core.MagnitudeResult
+.. autoclass:: pybenford.MagnitudeResult
    :no-members:
 
-.. autoclass:: pybenford.core.DevelopmentResult
+.. autoclass:: pybenford.DevelopmentResult
    :no-members:
 
 .. autoclass:: pybenford.DataProfile

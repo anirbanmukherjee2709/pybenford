@@ -86,4 +86,4 @@ The accepted tests are `first_digit`, `second_digit`, `third_digit`, `first_two_
 ## Reference
 
 - Nigrini, M.J. (2012). *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection*. Wiley. Ch. 6, p. 117; Fig. 6.13, pp. 127-128.
-- API: {py:meth}`pybenford.BenfordAnalysis.drill_down`, {py:class}`pybenford.core.DrillDownResult`.
+- API: {py:meth}`pybenford.BenfordAnalysis.drill_down`, {py:class}`pybenford.DrillDownResult`.
