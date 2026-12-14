@@ -20,6 +20,8 @@ concurrency:
 
 jobs:
   build:
+    # Check-run name used by the main branch ruleset's required checks.
+    name: docs
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
