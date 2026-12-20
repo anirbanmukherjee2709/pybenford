@@ -90,7 +90,7 @@ def plot_digit_test(
     result
         A :class:`~pybenford.core.TestResult` from any digit test.
     show_confidence
-        Draw Nigrini's upper and lower bounds (Eqs. 7.3 and 7.4): the range
+        Draw the upper and lower bounds (Nigrini 2012, Eqs. 7.3 and 7.4): the range
         each bin's proportion stays within under the expected distribution
         at *confidence_z*. They are acceptance bounds for the null, not a
         confidence interval for the observed proportion.

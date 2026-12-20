@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pybenford"
-version = "0.3.2"
+version = "0.3.3"
 description = "Professional-grade Benford's Law analysis toolkit for forensic accounting, auditing, and fraud detection"
 readme = "README.md"
 license = {text = "MIT"}
@@ -15,7 +15,7 @@ authors = [
 keywords = [
     "benford", "forensic-accounting", "fraud-detection",
     "auditing", "digit-analysis", "statistical-testing",
-    "nigrini", "MAD", "conformity"
+    "MAD", "conformity"
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -78,7 +78,7 @@ docs = [
 packages = ["src/pybenford"]
 
 [tool.hatch.build.targets.sdist]
-exclude = ["examples/"]
+exclude = ["examples/", "/docs/*.md"]
 
 [tool.ruff]
 target-version = "py310"

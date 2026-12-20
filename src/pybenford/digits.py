@@ -30,7 +30,7 @@ to ``NaN`` in the returned array so that shape and alignment with the
 input are preserved. Negative values are handled by taking the absolute
 value first (Benford's Law is sign-invariant). The caller is
 responsible for any stratification of positives vs. negatives before
-calling these functions, per Nigrini §4.3.
+calling these functions (Nigrini 2012, p. 71).
 
 Because integer NumPy dtypes cannot represent ``NaN``, every extractor
 returns ``float64`` even when the valid entries are whole numbers. To
@@ -197,7 +197,7 @@ def extract_last_two_digits(values: ArrayLike) -> NDArray[np.float64]:
     value like ``-1234.7`` yields ``35`` (``round(1234.7) = 1235``).
     Invalid inputs map to ``NaN``.
 
-    Used by the Last-Two Digits test (Nigrini §3.5) to flag rounding,
+    Used by the Last-Two Digits test (Nigrini 2012, p. 129) to flag rounding,
     fabrication, and threshold effects. Expected distribution is
     uniform at ``1/100`` per bin — see
     :data:`~pybenford.constants.LAST_TWO_DIGITS_EXPECTED`.
@@ -233,7 +233,7 @@ def extract_mantissa(values: ArrayLike) -> NDArray[np.float64]:
     ``[0, 1)``; invalid inputs map to ``NaN``.
 
     Used by the Mantissa Arc Test and the Ordered Mantissa Plot
-    (Nigrini §3.6–3.7). A Benford-conforming set has mantissas
+    (Nigrini 2012, Fig. 1.10 and Ch. 7). A Benford-conforming set has mantissas
     uniformly distributed on ``[0, 1)`` — the ordered plot is a
     straight line, and the Arc Test's mean vector sits near the origin.
 
@@ -269,8 +269,9 @@ def collapse_numbers(values: ArrayLike) -> NDArray[np.float64]:
 
     Notes
     -----
-    Nigrini §6.1 instructs callers to **filter out all numbers < 10
-    (including negatives) before running the DF model**. The math here
+    The DF model is run on positive amounts of 10 or more (Nigrini 2012,
+    p. 144), so **filter out all numbers < 10 (including negatives)
+    before running it**. The math here
     is well-defined for any non-zero finite value, but the statistical
     interpretation only holds on the filtered stratum — do the
     filtering upstream.

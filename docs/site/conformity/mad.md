@@ -5,7 +5,7 @@ kernelspec:
   display_name: Python 3
 myst:
   html_meta:
-    description: "Nigrini MAD conformity levels for Benford's Law (close, acceptable, marginally acceptable, nonconformity) and how pybenford applies them."
+    description: "MAD conformity levels for Benford's Law (close, acceptable, marginally acceptable, nonconformity) and how pybenford applies them."
 ---
 
 # MAD conformity levels
@@ -14,11 +14,11 @@ The mean absolute deviation (MAD) is the average absolute gap between the actual
 
 $$\mathrm{MAD} = \frac{1}{K} \sum_{i=1}^{K} \lvert AP_i - EP_i \rvert$$
 
-N does not appear in the formula. Chi-square and K-S take N into account, and as N grows they require near perfection: Nigrini calls them "somewhat impractical for real-world data" and proposes MAD as the test "that ignores the number of records" (p. 158). That makes MAD the better measure for large data sets. It does not make MAD free of sample size; see [MAD and sample size](#mad-and-sample-size) below.
+N does not appear in the formula. Chi-square and K-S take N into account, and as N grows they require near perfection, which makes them "somewhat impractical for real-world data", and MAD is the alternative "that ignores the number of records" (Nigrini 2012, p. 158). That makes MAD the better measure for large data sets. It does not make MAD free of sample size; see [MAD and sample size](#mad-and-sample-size) below.
 
 ## Critical values
 
-Nigrini derived MAD critical values from an analysis of 25 diverse data sets (Nigrini 2012, pp. 159-160, Table 7.1). The table below is generated from `pybenford.constants.MAD_CONFORM`, the values the code applies:
+The MAD critical values come from an analysis of 25 diverse data sets (Nigrini 2012, pp. 159-160, Table 7.1). The table below is generated from `pybenford.constants.MAD_CONFORM`, the values the code applies:
 
 ```{code-cell} python
 :tags: [remove-input]
@@ -26,7 +26,7 @@ from IPython.display import Markdown
 
 from pybenford.constants import MAD_CONFORM
 
-labels = {  # display name and decimals, as in Nigrini's Table 7.1
+labels = {  # display name and decimals, as in Table 7.1
     "first": ("First digit", 3),
     "second": ("Second digit", 3),
     "first_two": ("First-two digits", 4),
@@ -45,13 +45,13 @@ for key, (close, acceptable, marginal) in MAD_CONFORM.items():
 Markdown("\n".join(rows))
 ```
 
-Each bound is inclusive: a MAD equal to a boundary goes to the better zone. Nigrini's table writes the ranges as "0.006 to 0.012" and does not say which zone a boundary value belongs to.
+Each bound is inclusive: a MAD equal to a boundary goes to the better zone. Table 7.1 writes the ranges as "0.006 to 0.012" and does not say which zone a boundary value belongs to.
 
-The third digit and last-two digits tests have no published MAD critical values. pybenford reports their MAD with `mad_conformity == "not_applicable"`. The second-order test is labelled with the first-two digits values, although Nigrini suggests "more liberal conformity bounds" for it without giving numbers (pp. 99-100); see [Second-order test](../tests/second-order.md).
+The third digit and last-two digits tests have no published MAD critical values. pybenford reports their MAD with `mad_conformity == "not_applicable"`. The second-order test is labelled with the first-two digits values, although "more liberal conformity bounds" are suggested for it, without numbers (Nigrini 2012, pp. 99-100); see [Second-order test](../tests/second-order.md).
 
 ## MAD and sample size
 
-A sample drawn from an exact Benford distribution still has a positive MAD, and that MAD shrinks roughly as $1/\sqrt{N}$. Nigrini's critical values "were based on the deviations found in several large and diverse real-world data sets" (p. 170), and for a small data set he says "the MAD should be given a little slack" (p. 288). pybenford reports the expected MAD of such a sample as `mad_null_mean`, printed as `Expected by chance`. Each bin count is binomial, and the binomial mean absolute deviation has an exact closed form (de Moivre), so the value is exact, not simulated.
+A sample drawn from an exact Benford distribution still has a positive MAD, and that MAD shrinks roughly as $1/\sqrt{N}$. The critical values "were based on the deviations found in several large and diverse real-world data sets" (Nigrini 2012, p. 170), and for a small data set "the MAD should be given a little slack" (p. 288). pybenford reports the expected MAD of such a sample as `mad_null_mean`, printed as `Expected by chance`. Each bin count is binomial, and the binomial mean absolute deviation has an exact closed form (de Moivre), so the value is exact, not simulated.
 
 The labels that perfect Benford samples get, from 20,000 simulated samples per row:
 
@@ -96,7 +96,7 @@ At a few thousand records, a perfect Benford sample rarely earns "close conformi
 
 ## When tests disagree
 
-The first, second, first-two and first-three digit tests can reach different conclusions. Nigrini: "A conservative approach would be to use the most pessimistic conclusion" (p. 160).
+The first, second, first-two and first-three digit tests can reach different conclusions. "A conservative approach would be to use the most pessimistic conclusion" (Nigrini 2012, p. 160).
 
 ```{code-cell} python
 :tags: [remove-cell]

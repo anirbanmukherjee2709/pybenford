@@ -2,7 +2,7 @@ name: Docs
 
 # Builds the Sphinx site in docs/site/ on every PR (examples are executed, so a
 # broken example or a Sphinx warning fails the check). On pushes to main the
-# site is deployed to GitHub Pages (manual runs deploy only from main). See docs/docs_site_spec.md.
+# site is deployed to GitHub Pages (manual runs deploy only from main).
 
 on:
   push:

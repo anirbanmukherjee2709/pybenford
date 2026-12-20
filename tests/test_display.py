@@ -256,7 +256,7 @@ class TestSummationResultStr:
     def test_trend_note_and_width(self):
         s = str(self._make())
         assert "higher sums for low digits" in s
-        assert "(Nigrini 2012, p. 115)" in s
+        assert "plot_summation" in s
         for line in s.split("\n"):
             assert len(line) <= 55, line
 

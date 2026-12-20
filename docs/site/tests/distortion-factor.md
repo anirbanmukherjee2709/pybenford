@@ -5,7 +5,7 @@ kernelspec:
   display_name: Python 3
 myst:
   html_meta:
-    description: "Run Nigrini's distortion factor model in Python with pybenford to estimate whether amounts look systematically overstated or understated."
+    description: "Run the distortion factor model in Python with pybenford to estimate whether amounts look systematically overstated or understated."
 ---
 
 # Distortion factor model
@@ -16,7 +16,7 @@ $$DF = \frac{AM - 39.0865}{39.0865} \quad \text{(Eq. 6.8)}, \qquad Z = \frac{DF}
 
 A positive DF suggests overstatement and a negative DF understatement. Multiplied by 100 it gives the extent in percent, "provided that the manipulation occurs as described for UPE and that the manipulation is consistent through the number range" (p. 144). UPE (unplanned evasion) assumes amounts are moved within the same power of ten. The model "is most affected by the first-two digits" (p. 142).
 
-Nigrini's first step is to "delete all numbers less than 10 (including negative numbers)" (p. 144). pybenford's model drops values below 10 in absolute value and, with the default `sign_filter="all"`, keeps negative amounts as absolute values. Negative amounts carry the opposite incentive (p. 71), so to follow Nigrini, run it on `BenfordAnalysis(data, sign_filter="positive")`.
+The first step is to "delete all numbers less than 10 (including negative numbers)" (Nigrini 2012, p. 144). pybenford's model drops values below 10 in absolute value and, with the default `sign_filter="all"`, keeps negative amounts as absolute values. Negative amounts carry the opposite incentive (p. 71), so to follow the book, run it on `BenfordAnalysis(data, sign_filter="positive")`.
 
 ## Run it
 

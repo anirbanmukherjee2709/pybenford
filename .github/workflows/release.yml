@@ -3,7 +3,7 @@ name: Release
 # Pushing a vX.Y.Z tag builds, checks and publishes to PyPI via trusted
 # publishing (OIDC, no stored token), then creates the GitHub Release.
 # On pull requests only the build job runs, so packaging is checked on every
-# PR without publishing anything. See docs/release_automation_spec.md.
+# PR without publishing anything.
 
 on:
   push:

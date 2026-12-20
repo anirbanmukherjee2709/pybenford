@@ -103,11 +103,15 @@ DrillTest = Literal[
 
 
 class SmallSampleWarning(UserWarning):
-    """Sample below Nigrini's recommended size for reliable analysis."""
+    """Sample below the recommended size for a reliable analysis.
+
+    The minimums (1,000 records overall, 300 for the first-two digits
+    family of tests) follow Nigrini (2012), Ch. 1, p. 20.
+    """
 
 
 class LowExpectedCountWarning(UserWarning):
-    """Chi-square cells with an expected count below 5 (Nigrini Ch. 1).
+    """Chi-square cells with an expected count below 5 (Nigrini 2012, p. 21).
 
     Deliberately not a :class:`SmallSampleWarning`: the first-three digits
     test has expected cells below 5 until N reaches about 11,500, well past
@@ -293,9 +297,9 @@ class SummationResult:
             f" Largest share:  {self.observed[top] * 100:.2f}% (digits {self.digits[top]})"
         )
         lines.append(sep)
-        lines.append(" Real data usually show higher sums for low digits")
-        lines.append(" (Nigrini 2012, p. 115). Look for spikes against")
-        lines.append(" that trend, e.g. with plot_summation.")
+        lines.append(" Real data usually show higher sums for low digits.")
+        lines.append(" Look for spikes against that trend, e.g. with")
+        lines.append(" plot_summation.")
         lines.append(border)
         return "\n".join(lines)
 
@@ -549,8 +553,7 @@ class BenfordAnalysis:
         if self.n < MIN_SAMPLE_SIZE_RECOMMENDED:
             warnings.warn(
                 f"sample size {self.n} is below the recommended minimum of "
-                f"{MIN_SAMPLE_SIZE_RECOMMENDED} for a reliable Benford analysis "
-                "(Nigrini §4.2)",
+                f"{MIN_SAMPLE_SIZE_RECOMMENDED} for a reliable Benford analysis",
                 SmallSampleWarning,
                 stacklevel=2,
             )
@@ -582,7 +585,7 @@ class BenfordAnalysis:
         if warn_min_n is not None and freq.total < warn_min_n:
             warnings.warn(
                 f"{test_name} test runs on an effective sample of {freq.total}, "
-                f"below the minimum of {warn_min_n} (Nigrini §4.2)",
+                f"below the minimum of {warn_min_n}",
                 SmallSampleWarning,
                 stacklevel=3,
             )
@@ -596,7 +599,7 @@ class BenfordAnalysis:
                 f"{test_name} test: {int(np.sum(low))} of {len(expected)} expected "
                 f"chi-square cell counts are below {MIN_EXPECTED_CELL_COUNT} "
                 f"(smallest {float(np.min(expected_counts)):.2f}); the chi-square "
-                "result is unreliable (Nigrini Ch. 1)",
+                "result is unreliable",
                 LowExpectedCountWarning,
                 stacklevel=3,
             )
@@ -784,7 +787,7 @@ class BenfordAnalysis:
         if sf.n_valid < MIN_SAMPLE_SIZE_FIRST_TWO:
             warnings.warn(
                 f"summation test runs on an effective sample of {sf.n_valid}, "
-                f"below the minimum of {MIN_SAMPLE_SIZE_FIRST_TWO} (Nigrini §4.2)",
+                f"below the minimum of {MIN_SAMPLE_SIZE_FIRST_TWO}",
                 SmallSampleWarning,
                 stacklevel=2,
             )
@@ -936,9 +939,8 @@ class BenfordAnalysis:
 
         Tests I/III (endpoints) and II/IV (spread) use the thresholds in
         :data:`~pybenford.constants.DDP_CUTOFFS`. These are the author's
-        empirical thresholds, "based on the studies and careful observations
-        of actual results from a diverse set of real-life random data
-        performed by the author" (p. 152). The Test II/IV sums grow with L;
+        empirical thresholds, set from observing many real-life data sets
+        (p. 152). The Test II/IV sums grow with L;
         the source makes no adjustment for it.
 
         Interval membership uses the same significand as the digit

@@ -14,9 +14,6 @@ and expected distributions are sourced from:
 - Fleiss, J.L. (1981). *Statistical Methods for Rates and Proportions*,
   2nd ed. Wiley (continuity correction for the per-digit Z test).
 
-Cross-referenced against ``docs/reference.md`` and the reference
-implementation in ``examples/Benford's Law Analysis_v4.ipynb``.
-
 Naming conventions
 ------------------
 Test identifiers used as dict keys throughout the package:
@@ -162,7 +159,7 @@ LAST_TWO_DIGITS_EXPECTED: Final[float] = 0.01
 
 The last-two-digits test is not a Benford distribution test but a
 complementary forensic check for rounding, fabrication, or threshold
-effects (Nigrini §3.5).
+effects (Nigrini 2012, p. 129).
 """
 
 
@@ -212,14 +209,14 @@ strictly greater than the third value indicates Nonconformity:
 
 MAD is the preferred conformity measure because it does not scale with
 ``N``, so it avoids the excess-power problem that chi-square and K-S
-exhibit at large sample sizes (Nigrini §7, particularly for ``N >
-25,000``). No MAD thresholds exist for the last-two-digits test, which
+exhibit at large sample sizes (Nigrini 2012, Ch. 7, particularly for
+``N > 25,000``). No MAD thresholds exist for the last-two-digits test, which
 is a uniformity test rather than a Benford conformity test.
 """
 
 
 # ---------------------------------------------------------------------------
-# Sum of Squared Deviations distance bands (Kossovsky 2014, §38)
+# Sum of Squared Deviations distance bands (Kossovsky 2014, Ch. 38)
 # ---------------------------------------------------------------------------
 
 SSD_SCALE: Final[float] = 10_000.0
@@ -265,9 +262,8 @@ DDP_CUTOFFS: Final[dict[int, dict[str, tuple[float, int]]]] = {
 }
 """Digital Development Pattern thresholds as ``(value, page)``, keyed by digit order.
 
-Kossovsky (2014): the author's empirical thresholds, "based on the studies
-and careful observations of actual results from a diverse set of real-life
-random data performed by the author" (p. 152). Order 1 (first digit, ES12
+Kossovsky (2014): empirical thresholds the author set from observing many
+real-life data sets (p. 152). Order 1 (first digit, ES12
 and SPD), p. 159: Test I passes when ``es_left < -25`` and ``es_right > 25``
 (SPD: ``< -4`` and ``> 5``); Test II when ``sum|ES12| > 110`` (SPD: ``> 18``).
 Order 2 (second digit, ES04 and SPD2), p. 161: Test III passes when
@@ -298,7 +294,7 @@ is ``Z = DF / SD_DF`` (Eq. 6.10).
 
 
 # ---------------------------------------------------------------------------
-# Sample size guidance (Nigrini §4.2)
+# Sample size guidance (Nigrini 2012, Ch. 1, p. 20)
 # ---------------------------------------------------------------------------
 
 MIN_SAMPLE_SIZE_RECOMMENDED: Final[int] = 1000
@@ -309,8 +305,8 @@ MIN_SAMPLE_SIZE_FIRST_TWO: Final[int] = 300
 
 When the effective sample analyzed by the first-two-digits,
 first-three-digits, second-order, or summation test falls below 300,
-the package emits a :class:`~pybenford.core.SmallSampleWarning`, per
-Nigrini's guidance.
+the package emits a :class:`~pybenford.core.SmallSampleWarning`
+(Nigrini 2012, p. 20).
 """
 
 LARGE_SAMPLE_THRESHOLD: Final[int] = 25_000
