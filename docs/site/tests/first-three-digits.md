@@ -12,7 +12,9 @@ myst:
 
 The first-three digits test compares the 900 first-three digit combinations 100 to 999 with Benford's Law, $P(D_1D_2D_3 = d) = \log_{10}(1 + 1/d)$. Nigrini's MAD table includes critical values for it (Nigrini 2012, Table 7.1).
 
-With 900 bins most expected cell counts are small unless N is large. When any expected count is below 5, pybenford emits a `LowExpectedCountWarning`: the chi-square result is then unreliable and MAD is the measure to use. Nigrini gives the requirement as "the expected cell count is at least 5" (p. 21). The warning in the output below is part of the real run.
+With 900 bins most expected cell counts are small unless N is large. When any expected count is below 5, pybenford emits a `LowExpectedCountWarning`: the chi-square result is then unreliable. Nigrini gives the requirement as "the expected cell count is at least 5" (p. 21). The warning in the output below is part of the real run.
+
+MAD is not a clean substitute at this size. With 900 bins, a sample of a few thousand records drawn from an exact Benford distribution already has a MAD near Nigrini's first-three digits cutoffs, so compare the MAD with the `Expected by chance` value in the report before reading its label. See [MAD conformity levels](../conformity/mad.md).
 
 ## Run it
 
@@ -54,6 +56,7 @@ print(result)
 
 - `Z-Score` and `*`: the per-digit Z-statistic with a continuity correction (Nigrini 2012, Eq. 7.1). A `*` marks a bin whose Z exceeds the two-sided critical value for `alpha` (1.96 at the default 0.05). See [Z-statistic, chi-square and K-S](../conformity/z-chi-square-ks.md).
 - `MAD`: mean absolute deviation, classified against Nigrini's first-three digits critical values. See [MAD conformity levels](../conformity/mad.md).
+- `SSD`: Kossovsky's distance band. `Expected by chance`: the MAD and SSD that a sample of this size, drawn from the test's expected distribution, has on average. See [SSD distance bands](../conformity/ssd.md).
 - `Chi-Square` and `KS`: whole-distribution tests that take N into account, so they reject more readily as N grows. Read them alongside MAD.
 
 ## Plot it

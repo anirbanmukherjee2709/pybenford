@@ -5,7 +5,7 @@ kernelspec:
   display_name: Python 3
 myst:
   html_meta:
-    description: "Kossovsky's Sum of Squared Deviations (SSD) for Benford's Law: the formula, the distance bands for first, second, first-two and last-two digits, and the sampling floor."
+    description: "Kossovsky's Sum of Squared Deviations (SSD) for Benford's Law: the formula, the distance bands for first, second, first-two and last-two digits, and the SSD expected by chance."
 ---
 
 # SSD distance bands
@@ -53,24 +53,24 @@ The bounds are strict, following the text's "below" and "over": an SSD of exactl
 
 No cutoffs exist in the texts for the third digit, the first-three digits, Nigrini's second-order test or the summation test. The first three report the SSD value with `ssd_band == "not_applicable"`; the summation result has no SSD.
 
-For the last-two digits, Kossovsky drops small values first: "those cities and town with less than 1,000 inhabitants should be eliminated" (p. 130). pybenford keeps them, so the band applies to pybenford's last-two digits test as it stands.
+For the last-two digits, Kossovsky drops small values first: "those cities and town with less than 1,000 inhabitants should be eliminated" (p. 130). That way the last two digits are third-order digits or later. pybenford keeps small values unless you remove them, so to match the data the bands were set on, run the last-two digits test on `BenfordAnalysis(data, min_abs_value=1000)`.
 
-## Sampling floor
+## Expected by chance
 
 A sample drawn from an exact Benford distribution still has a positive SSD. Its expected value is
 
 $$E[\mathrm{SSD}] = \frac{10000 \, (1 - \sum P_e^2)}{N}$$
 
-This is pybenford's derivation, not a source threshold; it was confirmed by a 20,000-draw simulation (NumPy seed 0). pybenford reports it as `ssd_null_mean` and prints it as the `floor` on the SSD line.
+This is pybenford's derivation, not a source threshold; it was confirmed by a 20,000-draw simulation (NumPy seed 0). pybenford reports it as `ssd_null_mean` and prints it on the `Expected by chance` line. It is a mean, not a floor: an observed SSD often falls below it, as the census first digit does below.
 
 | Test | E[SSD] for a perfect Benford sample | N needed for E[SSD] < ideal cutoff | P("acceptable" or better) at N = 1,000 |
 | --- | --- | --- | --- |
-| first digit | 8,346 / N | 4,173 | 0.99 |
+| first digit | 8,345 / N | 4,173 | 0.99 |
 | second digit | 8,988 / N | 4,494 | 0.65 |
 | first-two digits | 9,830 / N | 4,916 | 0.57 |
 | last-two digits | 9,900 / N | 2,475 | 1.00 |
 
-With fewer than a few thousand records, even perfect Benford data is expected to land above the "ideal" cutoff. Compare the SSD with its floor before reading the band.
+With fewer than a few thousand records, even perfect Benford data is expected to land above the "ideal" cutoff. Compare the SSD with its expected value before reading the band.
 
 ```{code-cell} python
 :tags: [remove-cell]
@@ -105,7 +105,7 @@ analysis = BenfordAnalysis(data)
 for test in ("first_digit", "second_digit", "first_two_digits", "last_two_digits"):
     result = getattr(analysis, test)()
     print(
-        f"{test:<18} SSD={result.ssd:6.2f}  floor={result.ssd_null_mean:5.2f}  {result.ssd_band}"
+        f"{test:<18} SSD={result.ssd:6.2f}  expected={result.ssd_null_mean:5.2f}  {result.ssd_band}"
     )
 ```
 

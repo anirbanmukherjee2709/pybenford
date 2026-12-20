@@ -18,7 +18,7 @@ The Z-statistic tests whether one digit's actual proportion (AP) differs from it
 
 $$Z = \frac{\lvert AP - EP \rvert - \frac{1}{2N}}{\sqrt{\frac{EP(1 - EP)}{N}}}$$
 
-Nigrini applies the correction "only when it is smaller than the first term in the numerator" (p. 150). pybenford sets Z to 0 when $\lvert AP - EP \rvert \le \frac{1}{2N}$, and flags a bin when $\lvert Z \rvert$ exceeds the two-sided critical value for `alpha`:
+Nigrini applies the correction "only when it is smaller than the first term in the numerator" (p. 150), that is, he leaves it out otherwise. pybenford instead sets Z to 0 when $\lvert AP - EP \rvert \le \frac{1}{2N}$, so in those bins its Z is lower than Nigrini's. Z is unsigned: a bin is flagged when Z exceeds the two-sided critical value for `alpha`, whether the digit is over- or under-represented. The direction is the sign of `observed - expected`.
 
 ```{code-cell} python
 from scipy.stats import norm
@@ -27,7 +27,7 @@ for alpha in (0.10, 0.05, 0.01):
     print(alpha, round(float(norm.ppf(1 - alpha / 2)), 3))
 ```
 
-Nigrini calls the Z-statistic "the correct test to test whether the actual proportion for a digit differs significantly from the expectation of Benford's Law" (p. 150). It judges one digit at a time; the two tests below judge the whole distribution.
+Nigrini calls the Z-statistic "the correct test to test whether the actual proportion for a digit differs significantly from the expectation of Benford's Law" (p. 150). It judges one digit at a time, so with many bins some flags are expected by chance: at the 5 percent level, "we expect four or five significant spikes" among the 90 first-two digit combinations (p. 151). The two tests below judge the whole distribution.
 
 ## Chi-square (whole distribution)
 
@@ -49,6 +49,25 @@ for confidence, c in CRIT_KS.items():
 ```
 
 Nigrini: "The inclusion of N in the formula makes the K-S test inappropriate in real-world forensic settings" (p. 157).
+
+The constants $C$ come from the K-S test for continuous distributions. Digit data are discrete, with 9 to 900 bins, and on discrete data the test rejects less often than `alpha` says. Simulated from an exact Benford distribution at N = 3,144:
+
+```{code-cell} python
+import numpy as np
+
+from pybenford.distributions import first_digit_distribution, first_two_digits_distribution
+
+rng = np.random.default_rng(0)
+n = 3144
+critical = CRIT_KS[95] / np.sqrt(n)
+for name, p in [("first digit", first_digit_distribution()),
+                ("first-two digits", first_two_digits_distribution())]:
+    props = rng.multinomial(n, p, size=20_000) / n
+    ks = np.abs(np.cumsum(props, axis=1) - np.cumsum(p)).max(axis=1)
+    print(f"{name:<17} rejected at the nominal 5%: {np.mean(ks > critical):.1%}")
+```
+
+The test is conservative here: it rejects less often than `alpha` says, so a pass is weaker evidence than the nominal level suggests.
 
 ## Reference
 

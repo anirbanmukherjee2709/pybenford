@@ -10,7 +10,7 @@ myst:
 
 # Digital Development Pattern
 
-Real-life data that follow Benford's Law as a whole usually do not follow it within each order of magnitude. Kossovsky (2014, Ch. 43) observes that the digits develop: the lowest orders of magnitude lean toward high first digits, the highest lean toward low first digits. His Digital Development Pattern test measures that progression (pp. 149-153):
+Real-life data that follow Benford's Law as a whole usually do not follow it within each order of magnitude. Kossovsky (2014) observes that the digits develop, from "an approximate digital equality or even predominance of high digits" in the lowest orders of magnitude to "severe inequality" in favour of low digits in the highest (p. 108). His Digital Development Pattern test in Ch. 43 measures that progression (pp. 149-153):
 
 1. Split the data at integral powers of ten into intervals $[10^k, 10^{k+1})$, so 100 belongs to $[100, 1000)$ (p. 149).
 2. Take the first-digit distribution of each interval as its own data set (p. 149).

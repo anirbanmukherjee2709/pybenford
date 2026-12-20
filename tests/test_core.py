@@ -445,6 +445,8 @@ class TestSSDFields:
             assert isinstance(r.ssd_null_mean, float)
             assert r.ssd >= 0.0
             assert r.ssd_null_mean > 0.0
+            assert isinstance(r.mad_null_mean, float)
+            assert r.mad_null_mean > 0.0
             if r.test_name in self._BANDED:
                 assert r.ssd_band in valid
             else:

@@ -17,7 +17,7 @@ Benford's Law needs data that spread over several orders of magnitude. Kossovsky
 
 In his simulations "approximately only 2.2 OMV is required" (p. 274). His US county area example has P90 = 1843.1 and P10 = 286.0, OMV 0.81 (p. 175).
 
-**How pybenford reports it.** `BenfordAnalysis.magnitude()` computes both measures on the cleaned data and gives no pass/fail. pybenford's own reference data fail both rules yet conform to Benford's Law on the first digit; see below.
+**How pybenford reports it.** `BenfordAnalysis.magnitude()` computes both measures on the cleaned data and gives no pass/fail. pybenford's own reference data pass the OOM rule (5.27) but fail the OMV rule at both 3 and 2.2, yet conform to Benford's Law on the first digit; see below.
 
 ## Run it
 
@@ -72,7 +72,7 @@ first = analysis.first_digit()
 print(f"OMV {result.omv:.2f}   first-digit MAD {first.mad:.4f} {first.mad_conformity}")
 ```
 
-A verdict built on either rule would reject data that conform. pybenford reports the measures for information and leaves the judgement to the analyst.
+A verdict built on the OMV rule would reject data that conform, and Kossovsky himself calls the OOM rule too liberal. pybenford reports the measures for information and leaves the judgement to the analyst.
 
 ## Reference
 

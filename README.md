@@ -5,7 +5,7 @@ Professional-grade Benford's Law analysis toolkit for forensic accounting, audit
 [![PyPI version](https://img.shields.io/pypi/v/pybenford)](https://pypi.org/project/pybenford/)
 [![Python versions](https://img.shields.io/pypi/pyversions/pybenford)](https://pypi.org/project/pybenford/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests](https://img.shields.io/badge/tests-389%20passing-brightgreen)]()
+[![Tests](https://img.shields.io/badge/tests-400%20passing-brightgreen)]()
 [![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)]()
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25192345.svg)](https://doi.org/10.5281/zenodo.25192345)
 
@@ -13,14 +13,14 @@ Professional-grade Benford's Law analysis toolkit for forensic accounting, audit
 
 ## Why pybenford?
 
-Existing Benford's Law packages on PyPI cover first-digit chi-square and not much else. Most are unmaintained. `pybenford` implements the complete Nigrini forensic accounting workflow from *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection* (Nigrini, 2012):
+`pybenford` follows the forensic accounting workflow of *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection* (Nigrini, 2012), adds Kossovsky's (2014) measures, and prints next to MAD and SSD the value that sampling noise alone would produce at your sample size. How it compares with benford_py and benfordslaw, run on the same data: [comparison page](https://anirbanmukherjee2709.github.io/pybenford/comparison.html).
 
-- MAD conformity classification with Nigrini's empirical thresholds (close, acceptable, marginally acceptable, nonconformity)
-- SSD (sum of squared deviations) distance bands from Kossovsky (2014), with the sampling floor for the sample size
+- MAD conformity classification with Nigrini's empirical thresholds (close, acceptable, marginally acceptable, nonconformity), with the MAD expected by chance at the sample size
+- SSD (sum of squared deviations) distance bands from Kossovsky (2014), with the SSD expected by chance at the sample size
 - Distortion factor model for detecting overstatement vs. understatement
 - Second-order test on differences of sorted values
-- Summation test with uniform 1/90 expectation
-- Mantissa arc test (Alexander, 2009, as presented in Nigrini, 2012, Ch. 7) with L-squared statistic
+- Summation test on the first-two digits
+- Mantissa arc test (Alexander, 2009, as presented in Nigrini, 2012, Ch. 7), with the mean-vector length and its p-value
 - Number duplication analysis
 - Record drill-down: the input positions and original values behind any digit or digit combination
 - Order-of-magnitude report (Kossovsky's OOM and OMV), information only
@@ -51,7 +51,7 @@ result = analysis.first_digit()
 print(result)
 ```
 
-Every result object has a formatted `print()` output. The two reports below are produced from the 3,144 county-level records (`SUMLEV == "050"`) of the US Census 2025 county population estimates, by this exact code:
+Every test result prints as a formatted report. The two reports below are produced from the 3,144 county-level records (`SUMLEV == "050"`) of the US Census 2025 county population estimates, by this exact code:
 
 ```python
 import csv
@@ -86,7 +86,8 @@ print(BenfordAnalysis(data).first_digit())
      9    151    4.80%     4.58%      0.57
 -------------------------------------------------------
  MAD:        0.0036 — Close Conformity
- SSD:        1.98 — Ideal (floor 2.65)
+ SSD:        1.98 — Ideal
+ Expected by chance: MAD 0.0042, SSD 2.65
  Chi-Square: 5.6231  (critical: 15.5073) — Pass
  KS:         0.0098  (critical: 0.0242)  — Pass
 =======================================================
@@ -112,11 +113,16 @@ print(BenfordAnalysis(data).first_two_digits())
     76      8    0.25%     0.57%      2.22  *
 -------------------------------------------------------
  MAD:        0.0016 — Acceptable Conformity
- SSD:        3.53 — Acceptable (floor 3.13)
+ SSD:        3.53 — Acceptable
+ Expected by chance: MAD 0.0014, SSD 3.13
  Chi-Square: 111.1969  (critical: 112.0220) — Pass
  KS:         0.0118  (critical: 0.0242)  — Pass
 =======================================================
 ```
+
+Z-scores are unsigned, so a flag can mark a combination that falls short of Benford (35, 49 and 76 here) as well as a spike. At alpha 0.05, Nigrini expects "four or five" of the 90 first-two digit combinations to be flagged by chance alone (Nigrini 2012, p. 151), so six flags are not a finding by themselves.
+
+"Expected by chance" is the MAD and SSD that a sample of this size, drawn from the exact expected distribution, has on average. MAD has no N in its formula but still depends on N: a perfect Benford sample of 1,000 records usually lands in Nigrini's nonconformity band on the first-two digits test. Read MAD against this value when N is in the low thousands or below.
 
 All results are also accessible programmatically:
 
@@ -127,12 +133,13 @@ result.mad                     # 0.0036
 result.mad_conformity          # "close_conformity"
 result.ssd                     # 1.98 (Kossovsky's percent scale)
 result.ssd_band                # "ideal"
-result.ssd_null_mean           # 2.65 (sampling floor)
+result.ssd_null_mean           # 2.65 (SSD expected by chance at this n)
+result.mad_null_mean           # 0.0042 (MAD expected by chance at this n)
 result.chi_square              # 5.6231
 result.chi_square_significant  # False
 result.ks_statistic            # 0.0098
 result.ks_critical             # 0.0242
-result.z_scores                # array of per-digit Z-scores
+result.z_scores                # array of per-digit |Z| (unsigned)
 result.significant_flags       # bool array of flagged digits
 result.observed                # array of observed proportions
 result.expected                # array of expected Benford proportions
@@ -163,7 +170,7 @@ analysis = BenfordAnalysis(
 print(analysis.profile)          # data profile per Nigrini Ch. 4
 ```
 
-`sign_filter` separates income from expense items for independent analysis. `min_abs_value` excludes values below a minimum magnitude, since very small numbers distort digit distributions.
+`sign_filter` separates income from expense items for independent analysis. Nigrini usually runs the primary digit tests on positive and negative numbers separately, "because the incentive to manipulate is opposite" (Nigrini 2012, p. 71); the default `"all"` pools them as absolute values. `min_abs_value` excludes values below a minimum magnitude, since very small numbers distort digit distributions.
 
 ## Visualization
 
@@ -246,7 +253,7 @@ print(BenfordAnalysis(data).magnitude())
 
 ## Digital Development Pattern
 
-`digital_development(order=1)` runs Kossovsky's (2014, Ch. 43) Digital Development Pattern test. The data are split at integral powers of ten and each interval's digit distribution is measured on its own (p. 149). Real-life data usually develop from a skew toward high digits in their lowest intervals to a skew toward low digits in their highest. The skew is measured as ES12 (first digits 1 and 2 against Benford, p. 150) and SPD (p. 155), regressed on the interval index, and read at both ends (pp. 151-153). Edge intervals holding less than 0.1% of the data are dropped (p. 150). `order=2` runs the second-digit version with ES04 and SPD2 (pp. 160-161).
+`digital_development(order=1)` runs Kossovsky's (2014, Ch. 43) Digital Development Pattern test. The data are split at integral powers of ten and each interval's digit distribution is measured on its own (p. 149). Kossovsky finds that real-life data develop from "an approximate digital equality or even predominance of high digits" in their lowest intervals to "severe inequality" in favour of low digits in their highest (p. 108). The skew is measured as ES12 (first digits 1 and 2 against Benford, p. 150) and SPD (p. 155), regressed on the interval index, and read at both ends (pp. 151-153). Edge intervals holding less than 0.1% of the data are dropped (p. 150). `order=2` runs the second-digit version with ES04 and SPD2 (pp. 160-161).
 
 ```python
 print(BenfordAnalysis(data).digital_development())
@@ -291,12 +298,13 @@ Each digit test result includes:
 - Chi-square goodness-of-fit with critical value
 - Kolmogorov-Smirnov statistic with critical value
 - MAD (Mean Absolute Deviation) with Nigrini's conformity classification
-- SSD (Sum of Squared Deviations) with Kossovsky's distance band and its sampling floor
-- Per-bin significance flags at configurable alpha
+- SSD (Sum of Squared Deviations) with Kossovsky's distance band
+- The MAD and SSD expected by chance at the sample size
+- Per-bin significance flags at a chosen alpha (digit tests accept the K-S confidence levels 80% to 99.99999%)
 
 ### MAD Conformity Thresholds
 
-MAD is the preferred conformity measure because chi-square and KS become overly sensitive with large datasets (N > 25,000), rejecting near-perfect conformity. MAD is sample-size independent.
+MAD is the preferred conformity measure because chi-square and KS become overly sensitive with large datasets: Nigrini notes that "near perfection was required for data sets of 25,000 records or more" (Nigrini 2012, p. 158). N is not in the MAD formula, but MAD is not free of sample size: small samples score worse by chance alone, and Nigrini's thresholds come from large data sets (p. 170). Each result reports the MAD expected by chance as `mad_null_mean`.
 
 | Test | Close | Acceptable | Marginal | Nonconformity |
 |------|-------|------------|----------|---------------|
@@ -318,13 +326,15 @@ SSD is Kossovsky's sum of squared deviations on the percent scale, `SSD = 10000 
 
 Bounds are strict, following the text's "below" and "over": an SSD of exactly 2.0 on the first digit is acceptable, and exactly 100.0 is marginal (unlike MAD's inclusive bounds). The third digit, first-three digits and second-order tests have no published cutoffs and report `ssd_band == "not_applicable"`.
 
-Even a perfect Benford sample has an expected SSD of `10000 * (1 - sum(Pe^2)) / N` (reported as `ssd_null_mean` and printed as the floor), so with fewer than a few thousand records even perfect Benford data is expected to land above the "ideal" cutoff.
+Even a perfect Benford sample has an expected SSD of `10000 * (1 - sum(Pe^2)) / N` (reported as `ssd_null_mean` and printed as "expected by chance"), so with fewer than a few thousand records even perfect Benford data is expected to land above the "ideal" cutoff. It is a mean, not a floor: an observed SSD can fall below it, as in the first-digit report above.
+
+The last-two digits bands come from data with small values removed, so that the last two digits are third-order digits or later (Kossovsky drops places under 1,000 inhabitants, p. 130). To match, run the test with `min_abs_value=1000`.
 
 ## References
 
 - Nigrini, M.J. (2012). *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection*. Wiley.
 - Alexander, J. (2009). *Remarks on the use of Benford's Law*. Working paper, Case Western Reserve University, Department of Mathematics and Cognitive Science.
-- Miller, S.J. (2015). *Benford's Law: Theory and Applications*. Princeton University Press.
+- Miller, S.J. (Ed.) (2015). *Benford's Law: Theory and Applications*. Princeton University Press.
 - Kossovsky, A.E. (2014). *Benford's Law: Theory, the General Law of Relative Quantities, and Forensic Fraud Detection Applications*. World Scientific.
 
 ## License

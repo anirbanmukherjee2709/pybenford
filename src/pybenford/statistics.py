@@ -8,6 +8,7 @@ from typing import Literal
 
 import numpy as np
 import numpy.typing as npt
+from scipy.special import gammaln
 from scipy.stats import chi2, norm
 
 from pybenford.constants import (
@@ -34,6 +35,7 @@ __all__ = [
     "chi_square_test",
     "distortion_factor_test",
     "ks_test",
+    "mad_null_mean",
     "mad_test",
     "mantissa_arc_test",
     "ssd_test",
@@ -404,7 +406,11 @@ def mad_test(
     """Mean Absolute Deviation conformity test.
 
     This is the PREFERRED conformity measure per Nigrini.
-    Unlike chi-square and K-S, MAD does NOT penalize large N.
+    Unlike chi-square and K-S, MAD does NOT penalize large N. N is not in
+    the formula, but MAD still depends on N through sampling noise: small
+    samples drawn from the exact expected distribution score worse (see
+    :func:`mad_null_mean`). Table 7.1 was built on large data sets
+    (Nigrini 2012, p. 170).
 
     Parameters
     ----------
@@ -451,6 +457,47 @@ def mad_test(
         digit_test=digit_test,
         thresholds=thresholds,
     )
+
+
+def mad_null_mean(expected: npt.NDArray[np.floating], n: int) -> float:
+    """Expected MAD of a sample of size *n* drawn from *expected*.
+
+    Each bin count is ``Binomial(n, p)``, and its mean absolute deviation
+    has de Moivre's closed form
+    ``E|X - n p| = 2 (m + 1) C(n, m + 1) p**(m + 1) (1 - p)**(n - m)`` with
+    ``m = floor(n p)``. The result is ``mean(E|X - n p|) / n`` over the
+    bins: the MAD that sampling noise alone produces. It is exact for any
+    *n* and falls roughly as ``1 / sqrt(n)``.
+
+    Parameters
+    ----------
+    expected : array of expected proportions, each in ``[0, 1)``
+    n : sample size, at least 1
+
+    Raises
+    ------
+    ValueError
+        If *n* < 1 or any proportion is outside ``[0, 1)``.
+    """
+    if n < 1:
+        raise ValueError(f"n must be at least 1, got {n}")
+    p = np.asarray(expected, dtype=np.float64)
+    if np.any(p < 0.0) or np.any(p >= 1.0):
+        raise ValueError("expected proportions must be in [0, 1)")
+    positive = p > 0.0
+    pp = p[positive]
+    m = np.floor(n * pp)
+    log_md = (
+        np.log(m + 1.0)
+        + gammaln(n + 1.0)
+        - gammaln(m + 2.0)
+        - gammaln(n - m)
+        + (m + 1.0) * np.log(pp)
+        + (n - m) * np.log1p(-pp)
+    )
+    md = np.zeros_like(p)
+    md[positive] = 2.0 * np.exp(log_md)
+    return float(np.mean(md) / n)
 
 
 # ---------------------------------------------------------------------------
@@ -562,8 +609,10 @@ def ssd_test(
 
     For ``key="last_two"``, Kossovsky drops small values before the
     last-two-digits test ("those cities and town with less than 1,000
-    inhabitants should be eliminated", p. 130). pybenford keeps them;
-    the band applies to pybenford's last-two-digits definition.
+    inhabitants should be eliminated", p. 130), so that the last two digits
+    are third-order digits or later. pybenford keeps small values unless
+    ``min_abs_value`` removes them; to match the data the band was set on,
+    use ``min_abs_value=1000``.
 
     Parameters
     ----------

@@ -57,6 +57,7 @@ from pybenford.statistics import (
     chi_square_test,
     distortion_factor_test,
     ks_test,
+    mad_null_mean,
     mad_test,
     mantissa_arc_test,
     ssd_test,
@@ -162,8 +163,13 @@ class TestResult:
     which the texts give no cutoffs. SSD is a distance, not a conformity
     test (p. 128). ``ssd_null_mean`` is the expected SSD of a sample of
     size ``n`` drawn from the exact expected distribution,
-    ``10000 * (1 - sum(expected ** 2)) / n``: an SSD near this floor is
-    what sampling noise alone produces.
+    ``10000 * (1 - sum(expected ** 2)) / n``, and ``mad_null_mean`` is the
+    expected MAD of such a sample (:func:`pybenford.statistics.mad_null_mean`):
+    the values sampling noise alone produces. They are means, not floors,
+    and they are context only: the bands do not use them.
+
+    ``z_scores`` are unsigned, ``|Z|``; the direction of a deviation is the
+    sign of ``observed - expected``.
     """
 
     test_name: str
@@ -186,6 +192,7 @@ class TestResult:
     ssd: float
     ssd_band: str
     ssd_null_mean: float
+    mad_null_mean: float
 
     def __str__(self) -> str:
         w = _WIDTH
@@ -225,7 +232,10 @@ class TestResult:
         mad_label = _MAD_CONFORMITY_MAP.get(self.mad_conformity, self.mad_conformity)
         lines.append(f" MAD:        {self.mad:.4f} — {mad_label}")
         ssd_label = _SSD_BAND_MAP.get(self.ssd_band, self.ssd_band)
-        lines.append(f" SSD:        {self.ssd:.2f} — {ssd_label} (floor {self.ssd_null_mean:.2f})")
+        lines.append(f" SSD:        {self.ssd:.2f} — {ssd_label}")
+        lines.append(
+            f" Expected by chance: MAD {self.mad_null_mean:.4f}, SSD {self.ssd_null_mean:.2f}"
+        )
         chi_verdict = "Pass" if not self.chi_square_significant else "FAIL"
         lines.append(
             f" Chi-Square: {self.chi_square:.4f}"
@@ -244,7 +254,15 @@ class TestResult:
 
 @dataclass(frozen=True)
 class SummationResult:
-    """Complete result of the summation test."""
+    """Complete result of the summation test.
+
+    ``z_scores``, ``significant_flags`` and ``chi_square*`` are heuristic:
+    they use the variance of count proportions, not of sum shares. In
+    simulations of exact Benford samples (N from 1,000 to 30,000 over five
+    orders of magnitude) they flagged about a third of the 90 bins and the
+    chi-square exceeded its critical value every time. They are kept for inspection but
+    left out of the printed report.
+    """
 
     test_name: str
     digits: NDArray[np.int64]
@@ -265,35 +283,19 @@ class SummationResult:
         border = "=" * w
         sep = "-" * w
         title = _TEST_NAME_MAP.get(self.test_name, self.test_name)
-        header = f"  {title}  (n={self.n:,}  alpha={self.alpha})"
+        header = f"  {title}  (n={self.n:,})"
 
         lines: list[str] = [border, header, border]
-        lines.append(f" Grand Sum: {self.grand_sum:,.0f}")
-        lines.append("")
-
-        flagged_idx = [i for i in range(len(self.digits)) if self.significant_flags[i]]
-        if flagged_idx:
-            lines.append(
-                f" Flagged Digits (heuristic z-scores) ({len(flagged_idx)} of {len(self.digits)}):"
-            )
-            lines.append(" Digit         Sum   Observed   Expected   Z-Score")
-            for i in flagged_idx:
-                lines.append(
-                    f" {self.digits[i]:>5}{self.sums[i]:>12,.0f}"
-                    f"   {self.observed[i] * 100:>5.2f}%"
-                    f"    {self.expected[i] * 100:>5.2f}%"
-                    f"     {self.z_scores[i]:>5.2f}  *"
-                )
-        else:
-            lines.append(f" No digits flagged by heuristic z-scores at alpha={self.alpha}.")
-
-        lines.append(sep)
-        chi_verdict = "exceeds critical" if self.chi_square_significant else "within critical"
+        top = int(np.argmax(self.observed))
+        lines.append(f" Grand Sum:      {self.grand_sum:,.0f}")
+        lines.append(f" Expected share: {self.expected[0] * 100:.2f}% per bin")
         lines.append(
-            f" Chi-Square (heuristic): {self.chi_square:.4f}"
-            f"  (critical: {self.chi_square_critical:.4f})"
-            f" — {chi_verdict}"
+            f" Largest share:  {self.observed[top] * 100:.2f}% (digits {self.digits[top]})"
         )
+        lines.append(sep)
+        lines.append(" Real data usually show higher sums for low digits")
+        lines.append(" (Nigrini 2012, p. 115). Look for spikes against")
+        lines.append(" that trend, e.g. with plot_summation.")
         lines.append(border)
         return "\n".join(lines)
 
@@ -594,7 +596,7 @@ class BenfordAnalysis:
                 f"{test_name} test: {int(np.sum(low))} of {len(expected)} expected "
                 f"chi-square cell counts are below {MIN_EXPECTED_CELL_COUNT} "
                 f"(smallest {float(np.min(expected_counts)):.2f}); the chi-square "
-                "result is unreliable, prefer MAD (Nigrini Ch. 1)",
+                "result is unreliable (Nigrini Ch. 1)",
                 LowExpectedCountWarning,
                 stacklevel=3,
             )
@@ -622,6 +624,7 @@ class BenfordAnalysis:
             ssd_val = float(SSD_SCALE * np.sum((obs - expected) ** 2))
             ssd_band = "not_applicable"
         ssd_null_mean = float(SSD_SCALE * (1.0 - np.sum(expected**2)) / n)
+        mad_expected = mad_null_mean(expected, n)
 
         return TestResult(
             test_name=test_name,
@@ -644,6 +647,7 @@ class BenfordAnalysis:
             ssd=ssd_val,
             ssd_band=ssd_band,
             ssd_null_mean=ssd_null_mean,
+            mad_null_mean=mad_expected,
         )
 
     # ── public digit tests ─────────────────────────────────────────────
@@ -767,10 +771,13 @@ class BenfordAnalysis:
         """Summation test — sums grouped by first-two digits (Nigrini Ch. 5).
 
         The per-digit z-scores and the chi-square statistic here are
-        heuristic screens only: their variance models assume count
-        proportions, not proportions of value sums, and Nigrini provides
-        no critical values for sum shares. Interpretation should rest on
-        the summation plot and the magnitude of deviations.
+        heuristic only: their variance models assume count proportions, not
+        proportions of value sums, and Nigrini provides no critical values
+        for sum shares. In simulations of exact Benford samples they flag
+        about a third of the bins, so the printed report leaves them out. Equal sums are the
+        theory; "experience with real-world data usually shows higher sums
+        for the lower digits" (Nigrini 2012, p. 115). Read the summation
+        plot for spikes against that trend.
         """
         sf: SummationFrequencies = summation_by_digits(self.clean_data)
 
@@ -903,9 +910,10 @@ class BenfordAnalysis:
     def digital_development(self, *, order: Literal[1, 2] = 1) -> DevelopmentResult:
         """Kossovsky's Digital Development Pattern (Kossovsky 2014, Ch. 43).
 
-        Real-life data typically develop from a skew toward high digits in
-        their lowest orders of magnitude to a skew toward low digits in their
-        highest. The test (pp. 149-153):
+        Real-life data typically develop from "an approximate digital
+        equality or even predominance of high digits" in their lowest orders
+        of magnitude to "severe inequality" favouring low digits in their
+        highest (p. 108). The test (pp. 149-153):
 
         1. Split the data at integral powers of ten into intervals
            ``[10**k, 10**(k+1))``, so 100 belongs to ``[100, 1000)`` (p. 149).

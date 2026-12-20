@@ -16,7 +16,7 @@ Nigrini expects "almost Benford" results most of the time, and suggests reading 
 
 For discrete data such as integer counts the result has a different shape: "a series of large spikes on the prime first-two digits" (p. 113), with the largest spike expected at 10 and smaller ones at 20, 30 and so on (p. 114). County populations are integers, so the census run below shows that pattern.
 
-The test can also detect when data was multiplied by a constant that is not a power of 10, which the first-order tests cannot (p. 114).
+For such integer data the test can also detect when the values were multiplied by a constant that is not a power of 10, because the spikes no longer fall on 10, 20, 30 and so on. The first-order tests cannot detect this "when the original data conforms to Benford's Law" (p. 114).
 
 ## Run it
 
@@ -58,6 +58,7 @@ print(result)
 
 - `Z-Score` and `*`: the per-digit Z-statistic with a continuity correction (Nigrini 2012, Eq. 7.1). A `*` marks a bin whose Z exceeds the two-sided critical value for `alpha` (1.96 at the default 0.05). See [Z-statistic, chi-square and K-S](../conformity/z-chi-square-ks.md).
 - `MAD`: mean absolute deviation, labelled with the standard first-two digits critical values (see above). See [MAD conformity levels](../conformity/mad.md).
+- `SSD`: Kossovsky's distance band. `Expected by chance`: the MAD and SSD that a sample of this size, drawn from the test's expected distribution, has on average. See [SSD distance bands](../conformity/ssd.md).
 - `Chi-Square` and `KS`: whole-distribution tests that take N into account, so they reject more readily as N grows. Read them alongside MAD.
 
 ## Plot it
