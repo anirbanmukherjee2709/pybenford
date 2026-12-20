@@ -90,6 +90,7 @@ Requires the `plot` extra. Also importable from the top-level `pybenford` namesp
 .. autofunction:: pybenford.summation_by_digits
 .. autofunction:: pybenford.number_duplication
 .. autofunction:: pybenford.statistics.ssd_test
+.. autofunction:: pybenford.statistics.mad_null_mean
 
 .. autoclass:: pybenford.DigitFrequencies
    :no-members:

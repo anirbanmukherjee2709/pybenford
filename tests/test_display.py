@@ -24,6 +24,7 @@ def _make_test_result(
     ssd: float = 1.5,
     ssd_band: str = "ideal",
     ssd_null_mean: float = 9.27,
+    mad_null_mean: float = 0.0042,
 ) -> TestResult:
     digits = np.arange(1, 1 + n_digits, dtype=np.int64)
     counts = np.full(n_digits, 100, dtype=np.int64)
@@ -55,6 +56,7 @@ def _make_test_result(
         ssd=ssd,
         ssd_band=ssd_band,
         ssd_null_mean=ssd_null_mean,
+        mad_null_mean=mad_null_mean,
     )
 
 
@@ -139,7 +141,14 @@ class TestTestResultStr:
 
     def test_ssd_line_present(self):
         r = _make_test_result(ssd=1.98, ssd_band="ideal", ssd_null_mean=2.65)
-        assert " SSD:        1.98 — Ideal (floor 2.65)" in str(r).split("\n")
+        assert " SSD:        1.98 — Ideal" in str(r).split("\n")
+        assert "floor" not in str(r)
+
+    def test_expected_by_chance_line(self):
+        r = _make_test_result(ssd=1.98, ssd_null_mean=2.65, mad_null_mean=0.004189)
+        lines = str(r).split("\n")
+        ssd_idx = next(i for i, ln in enumerate(lines) if ln.startswith(" SSD:"))
+        assert lines[ssd_idx + 1] == " Expected by chance: MAD 0.0042, SSD 2.65"
 
     def test_ssd_line_follows_mad_line(self):
         lines = str(_make_test_result()).split("\n")
@@ -154,21 +163,27 @@ class TestTestResultStr:
             ("non_benford", "Non-Benford"),
             ("not_applicable", "N/A (no cutoff)"),
         ]:
-            assert f"— {label} (floor" in str(_make_test_result(ssd_band=band))
+            assert f" SSD:        1.50 — {label}" in str(_make_test_result(ssd_band=band)).split(
+                "\n"
+            )
 
     def test_ssd_line_fits_width(self):
-        # Widest label and widest floor (n = 1 gives a floor below 10,000).
+        # Widest label and widest expected values (n = 1 gives an SSD
+        # expectation below 10,000 and a MAD expectation below 1).
         for band in ("non_benford", "not_applicable"):
-            r = _make_test_result(ssd=99999.99, ssd_band=band, ssd_null_mean=9999.99)
-            ssd_line = next(ln for ln in str(r).split("\n") if ln.startswith(" SSD:"))
-            assert len(ssd_line) <= 55, ssd_line
+            r = _make_test_result(
+                ssd=99999.99, ssd_band=band, ssd_null_mean=9999.99, mad_null_mean=0.9999
+            )
+            for line in str(r).split("\n"):
+                assert len(line) <= 55, line
 
     def test_ssd_na_label_for_third_digit(self):
         from pybenford.core import BenfordAnalysis
 
         rng = np.random.default_rng(1)
         r = BenfordAnalysis(10 ** rng.uniform(1, 5, 2000)).third_digit()
-        assert "— N/A (no cutoff) (floor" in str(r)
+        assert "— N/A (no cutoff)" in str(r)
+        assert "Expected by chance: MAD" in str(r)
 
 
 # ---------------------------------------------------------------------------
@@ -217,38 +232,33 @@ class TestSummationResultStr:
 
     def test_grand_sum(self):
         r = self._make(flagged=[0])
-        assert "Grand Sum: 90,000" in str(r)
+        assert " Grand Sum:      90,000" in str(r).split("\n")
 
-    def test_flagged_digits(self):
-        r = self._make(flagged=[0, 5, 10])
-        s = str(r)
-        assert "Flagged Digits (heuristic z-scores) (3 of 90):" in s
-        assert "*" in s
+    def test_no_flags_or_chi_square_printed(self):
+        for r in (self._make(flagged=[0, 5, 10]), self._make(chi_significant=False)):
+            s = str(r)
+            assert "Flagged" not in s
+            assert "Chi-Square" not in s
+            assert "*" not in s
 
-    def test_no_flagged(self):
+    def test_expected_and_largest_share(self):
         r = self._make()
-        assert "No digits flagged by heuristic z-scores" in str(r)
-
-    def test_chi_exceeds_critical(self):
-        r = self._make(flagged=[0])
+        obs = r.observed.copy()
+        obs[3] = 0.05
+        r = SummationResult(**{**r.__dict__, "observed": obs})
         s = str(r)
-        assert "Chi-Square (heuristic):" in s
-        assert "exceeds critical" in s
-        assert "FAIL" not in s
+        assert " Expected share: 1.11% per bin" in s.split("\n")
+        assert " Largest share:  5.00% (digits 13)" in s.split("\n")
 
-    def test_chi_within_critical(self):
-        r = self._make(flagged=[0], chi_significant=False)
-        s = str(r)
-        assert "Chi-Square (heuristic):" in s
-        assert "within critical" in s
-        assert "Pass" not in s
+    def test_largest_share_tie_takes_lowest_bin(self):
+        assert " Largest share:  1.11% (digits 10)" in str(self._make()).split("\n")
 
-    def test_non_significant_fixture_heuristic_wording(self):
-        r = self._make(chi_significant=False)
-        s = str(r)
-        assert "No digits flagged by heuristic z-scores at alpha=0.05." in s
-        assert "Chi-Square (heuristic):" in s
-        assert "within critical" in s
+    def test_trend_note_and_width(self):
+        s = str(self._make())
+        assert "higher sums for low digits" in s
+        assert "(Nigrini 2012, p. 115)" in s
+        for line in s.split("\n"):
+            assert len(line) <= 55, line
 
     def test_no_ks_or_mad(self):
         r = self._make(flagged=[0])

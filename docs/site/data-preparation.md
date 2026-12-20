@@ -16,7 +16,7 @@ myst:
 BenfordAnalysis(data, *, sign_filter="all", min_abs_value=None, drop_zero=True)
 ```
 
-- `sign_filter`: `"all"` keeps every value as its absolute value, `"positive"` keeps only positive values, `"negative"` keeps only negative values (as absolute values). Nigrini, for example, runs the number duplication test on the large positive, small positive, small negative and large negative strata separately (Nigrini 2012, p. 118).
+- `sign_filter`: `"all"` keeps every value as its absolute value, `"positive"` keeps only positive values, `"negative"` keeps only negative values (as absolute values). Nigrini usually runs the primary digit tests on the positive or the negative numbers, analysed separately "because the incentive to manipulate is opposite for these types of numbers" (Nigrini 2012, p. 71), and runs the number duplication test on the large positive, small positive, small negative and large negative strata separately (p. 118). The default `"all"` pools both signs.
 - `min_abs_value`: drop values whose absolute value is below this threshold.
 - `drop_zero`: drop exact zeros (default `True`).
 - NaN and infinite values are always dropped.
@@ -60,5 +60,5 @@ NaN and infinite values appear as an `Invalid` stratum. The boundary between lar
 
 ## Reference
 
-- Nigrini, M.J. (2012). *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection*. Wiley. Ch. 1, pp. 20-21; Ch. 4, "Data Profile", pp. 72-73; Ch. 6, p. 118.
+- Nigrini, M.J. (2012). *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection*. Wiley. Ch. 1, pp. 20-21; Ch. 4, p. 71 and "Data Profile", pp. 72-73; Ch. 6, p. 118.
 - API: {py:class}`pybenford.BenfordAnalysis`, {py:class}`pybenford.CleaningReport`, {py:class}`pybenford.DataProfile`, {py:class}`pybenford.SmallSampleWarning`, {py:class}`pybenford.LowExpectedCountWarning`.

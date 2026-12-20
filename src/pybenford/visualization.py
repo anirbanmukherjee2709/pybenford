@@ -90,9 +90,13 @@ def plot_digit_test(
     result
         A :class:`~pybenford.core.TestResult` from any digit test.
     show_confidence
-        Draw upper/lower Nigrini confidence bounds.
+        Draw Nigrini's upper and lower bounds (Eqs. 7.3 and 7.4): the range
+        each bin's proportion stays within under the expected distribution
+        at *confidence_z*. They are acceptance bounds for the null, not a
+        confidence interval for the observed proportion.
     confidence_z
-        Z-value for the confidence band (default 1.96 = 95 %).
+        Z-value for the bounds (default 1.96, two-sided 5%). It does not
+        need to match the ``alpha`` behind ``result.significant_flags``.
     highlight_significant
         Color bars red where ``result.significant_flags`` is True.
     title
@@ -146,7 +150,7 @@ def plot_digit_test(
             upper_pct,
             color=COLORS["confidence_fill"],
             alpha=0.15,
-            label="95 % CI",
+            label=f"Z bounds (z={confidence_z:g})",
             zorder=1,
         )
         ax_.plot(x, upper_pct, color=COLORS["confidence_fill"], alpha=0.6, linewidth=0.7, zorder=1)
@@ -322,7 +326,7 @@ def plot_mantissa_arc(
     ax_.set_title(title or "Mantissa Arc Test")
     ax_.legend(loc="upper left", fontsize=8)
 
-    info = f"L²={result.L2:.6f}\np-value={result.p_value:.4f}"
+    info = f"L={result.L2:.6f}\np-value={result.p_value:.4f}"
     ax_.text(
         0.98,
         0.05,

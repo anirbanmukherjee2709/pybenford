@@ -7,6 +7,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-20
+
+Accuracy release after an independent review of the README and the docs site.
+
+### Added
+
+- `TestResult.mad_null_mean` and `statistics.mad_null_mean`: the exact
+  expected MAD of a sample of the same size drawn from the test's expected
+  distribution (binomial mean absolute deviation, de Moivre's closed form).
+  MAD has no N in its formula, but small samples score worse by chance; the
+  Nigrini labels are unchanged and this value is context for them
+
+### Changed
+
+- Digit-test report: the SSD line no longer says "floor"; a new line,
+  `Expected by chance: MAD x, SSD y`, gives both expected values. They are
+  means, not floors
+- Summation report: the heuristic per-bin flags and chi-square are no longer
+  printed. In simulations of exact Benford samples they flagged about a third
+  of the 90 bins and the chi-square always exceeded its critical value. The
+  report now shows the grand sum, the expected 1/90 share, the largest share
+  and Nigrini's note that real data usually show higher sums for low digits
+  (p. 115). The fields stay on `SummationResult`
+- `plot_digit_test` legend says `Z bounds (z=...)` instead of `95 % CI`; the
+  band is Nigrini's null bounds (Eqs. 7.3, 7.4) at `confidence_z`
+- `plot_mantissa_arc` annotation says `L=`: the value is the mean-vector
+  length, not Nigrini's L²
+- `LowExpectedCountWarning` no longer says "prefer MAD"
+
+### Fixed
+
+- README: "MAD is sample-size independent" removed; "L-squared" corrected;
+  "Why pybenford?" no longer contradicts the comparison page
+- Docs: summation caveat (Nigrini p. 115; Kossovsky Ch. 41); comparison page
+  significance levels and package count; distortion factor and negative
+  amounts (Nigrini p. 144); magnitude page said the census data fail both
+  rules (they pass OOM); last-two digits SSD bands assume values of 1,000 or
+  more (Kossovsky p. 130); chance-level flags (Nigrini p. 151); K-S on
+  discrete bins; unsigned Z; mantissa arc caveat; second-order qualifier
+  (p. 114); Digital Development Pattern wording (Kossovsky p. 108); minor
+  number and reference fixes
+
 ## [0.3.1] - 2026-12-14
 
 ### Added

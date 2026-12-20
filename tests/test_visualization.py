@@ -71,6 +71,14 @@ class TestPlotDigitTest:
         _fig, ax = plot_digit_test(ba.first_digit(), ax=host_ax)
         assert ax is host_ax
 
+    def test_bounds_label_names_z(self, ba: BenfordAnalysis) -> None:
+        _fig, ax = plot_digit_test(ba.first_digit())
+        labels = ax.get_legend_handles_labels()[1]
+        assert "Z bounds (z=1.96)" in labels
+        assert not any("CI" in label for label in labels)
+        _fig, ax = plot_digit_test(ba.first_digit(), confidence_z=2.576)
+        assert "Z bounds (z=2.576)" in ax.get_legend_handles_labels()[1]
+
     def test_no_confidence(self, ba: BenfordAnalysis) -> None:
         fig, _ax = plot_digit_test(ba.first_digit(), show_confidence=False)
         assert isinstance(fig, Figure)
@@ -134,6 +142,12 @@ class TestPlotMantissaArc:
         path = tmp_path / "arc.png"
         fig.savefig(path)
         assert path.stat().st_size > 0
+
+    def test_annotation_names_length_l(self, ba: BenfordAnalysis) -> None:
+        _fig, ax = plot_mantissa_arc(ba.mantissa_arc())
+        texts = [t.get_text() for t in ax.texts]
+        assert any(t.startswith("L=") for t in texts)
+        assert not any("L²" in t for t in texts)
 
     def test_data_keyword_removed(self, ba: BenfordAnalysis) -> None:
         with pytest.raises(TypeError):

@@ -30,6 +30,7 @@ from pybenford.statistics import (
     chi_square_test,
     distortion_factor_test,
     ks_test,
+    mad_null_mean,
     mad_test,
     mantissa_arc_test,
     ssd_test,
@@ -779,3 +780,54 @@ class TestValidationGuards:
     def test_mad_length_mismatch_raises(self) -> None:
         with pytest.raises(ValueError, match="must have same length"):
             mad_test(np.array([0.5]), np.array([0.5, 0.5]), DigitTest.FIRST)
+
+
+# ---------------------------------------------------------------------------
+# mad_null_mean: exact expected MAD under the expected distribution
+# ---------------------------------------------------------------------------
+
+
+def _brute_force_mad_null_mean(p: np.ndarray, n: int) -> float:
+    from scipy.stats import binom
+
+    k = np.arange(n + 1)
+    pmf = binom.pmf(k[None, :], n, p[:, None])
+    return float(np.mean(np.sum(pmf * np.abs(k[None, :] - n * p[:, None]), axis=1)) / n)
+
+
+class TestMadNullMean:
+    @pytest.mark.parametrize("n", [1, 7, 300])
+    def test_matches_binomial_brute_force(self, n: int) -> None:
+        p = first_digit_distribution()
+        assert mad_null_mean(p, n) == pytest.approx(_brute_force_mad_null_mean(p, n), rel=1e-10)
+
+    def test_matches_simulation_first_two(self) -> None:
+        p = first_two_digits_distribution()
+        n = 3144
+        rng = np.random.default_rng(0)
+        counts = rng.multinomial(n, p, size=20_000)
+        sim = np.mean(np.abs(counts / n - p), axis=1)
+        assert mad_null_mean(p, n) == pytest.approx(float(np.mean(sim)), rel=0.02)
+
+    def test_falls_with_n(self) -> None:
+        p = first_digit_distribution()
+        values = [mad_null_mean(p, n) for n in (100, 1_000, 10_000, 100_000)]
+        assert np.all(np.diff(values) < 0)
+
+    def test_large_n_is_finite(self) -> None:
+        value = mad_null_mean(first_digit_distribution(), 10**9)
+        assert np.isfinite(value)
+        assert 0.0 < value < 1e-4
+
+    def test_zero_probability_bin_contributes_zero(self) -> None:
+        p = np.array([0.5, 0.5, 0.0])
+        # Two bins at p = 0.5, n = 2: E|X - 1| = 0.5 each; the empty bin adds 0.
+        assert mad_null_mean(p, 2) == pytest.approx((0.5 + 0.5 + 0.0) / 3 / 2)
+
+    def test_rejects_bad_input(self) -> None:
+        with pytest.raises(ValueError, match="n must be at least 1"):
+            mad_null_mean(first_digit_distribution(), 0)
+        with pytest.raises(ValueError, match=r"\[0, 1\)"):
+            mad_null_mean(np.array([1.0]), 10)
+        with pytest.raises(ValueError, match=r"\[0, 1\)"):
+            mad_null_mean(np.array([-0.1, 0.5]), 10)

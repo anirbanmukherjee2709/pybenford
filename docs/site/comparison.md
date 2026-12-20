@@ -10,7 +10,7 @@ myst:
 
 # Comparison with benford_py and benfordslaw
 
-Three packages on PyPI run Benford's Law tests in Python: pybenford, benford_py (`pip install benford-py`, imported as `benford`) and benfordslaw. This page compares what each one covers and runs all three on the same 3,144 US county populations used throughout this site. The two other packages are installed at the versions below when the site is built, and every result on this page is printed by that build.
+This page compares pybenford with the two most complete other Benford's Law packages on PyPI, benford_py (`pip install benford-py`, imported as `benford`) and benfordslaw. It compares what each one covers and runs all three on the same 3,144 US county populations used throughout this site. The two other packages are installed at the versions below when the site is built, and every result on this page is printed by that build.
 
 ## In short
 
@@ -98,7 +98,7 @@ Checked against the source code of the versions above.
 | Distortion factor model | yes | no | no |
 | Kossovsky's Digital Development Pattern | first and second digit, Tests I to IV | no | no |
 | Data profile | yes | no | no |
-| Negative numbers | `sign_filter="all"`, `"positive"` or `"negative"` | `sign="all"`, `"pos"` or `"neg"` | dropped: keeps values ≥ 1 (≥ 10 for first-two digits) |
+| Negative numbers | `sign_filter="all"`, `"positive"` or `"negative"` | `sign="all"`, `"pos"` or `"neg"` | dropped: keeps values ≥ 1, and for digit position d values ≥ 10^(d−1) (≥ 10 for first-two digits) |
 | Per-digit Z-statistics | yes | yes | no |
 | Chi-square | yes, against the critical value | yes, against the critical value | yes, as a p-value |
 | K-S | Nigrini's, on cumulative proportions | Nigrini's, on cumulative proportions | `scipy.stats.ks_2samp` on the observed and expected count vectors |
@@ -108,7 +108,7 @@ Checked against the source code of the versions above.
 | MSE, Bhattacharyya, Kullback-Leibler | no | yes | no |
 | Rolling MAD and MSE | no | yes | no |
 | Fisher-combined p-value | no | no | yes, chi-square with K-S |
-| Significance level | any `alpha` | fixed list, 80% to 99.99999% | any `alpha` |
+| Significance level | digit tests: fixed list, 80% to 99.99999% (K-S table); summation and distortion factor: any `alpha` | fixed list, 80% to 99.99999% | any `alpha` |
 | Small-sample warnings | yes | no | no |
 | Results | frozen dataclasses with a text report | pandas DataFrames, reports printed | dict |
 | Plots | six functions that return `(Figure, Axes)` | drawn by each test with `plt.show()` | `plot()` draws and returns `(fig, ax)` |

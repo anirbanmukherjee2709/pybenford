@@ -83,6 +83,13 @@ class TestCensusRegression:
             assert r.ssd_band == band, method
             assert r.ssd_null_mean == pytest.approx(floor, rel=1e-9), method
 
+    def test_locked_mad_null_mean(self) -> None:
+        """Exact expected MAD by chance at n = 3,144; recorded for 0.3.2."""
+        ba = BenfordAnalysis(_load_county_populations())
+        assert ba.first_digit().mad_null_mean == pytest.approx(0.004188543632, rel=1e-9)
+        assert ba.first_two_digits().mad_null_mean == pytest.approx(0.001415183702, rel=1e-9)
+        assert ba.first_three_digits().mad_null_mean == pytest.approx(0.000451436450, rel=1e-9)
+
     def test_locked_magnitude(self) -> None:
         """Kossovsky OOM and OMV on the census data; recorded for 0.3.0."""
         m = BenfordAnalysis(_load_county_populations()).magnitude()
