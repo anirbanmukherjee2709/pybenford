@@ -138,7 +138,7 @@ class SSDResult:
 
 @dataclass(frozen=True)
 class DistortionResult:
-    """Result of Nigrini's Distortion Factor Model."""
+    """Result of the Distortion Factor Model (Nigrini 2012, Ch. 6)."""
 
     distortion_factor: float
     actual_mean: float
@@ -319,7 +319,7 @@ def chi_square_test(
 
     Notes
     -----
-    Nigrini warns: chi-square suffers from "excess power" for large N.
+    Chi-square suffers from "excess power" for large N (Nigrini 2012, p. 154).
     With N > 25,000, even trivial deviations are flagged as significant.
     Prefer MAD for large datasets.
     """
@@ -405,7 +405,7 @@ def mad_test(
 ) -> MADResult:
     """Mean Absolute Deviation conformity test.
 
-    This is the PREFERRED conformity measure per Nigrini.
+    The preferred conformity measure for large data sets (Nigrini 2012, p. 158).
     Unlike chi-square and K-S, MAD does NOT penalize large N. N is not in
     the formula, but MAD still depends on N through sampling noise: small
     samples drawn from the exact expected distribution score worse (see
@@ -510,7 +510,7 @@ def distortion_factor_test(
     *,
     alpha: float = 0.05,
 ) -> DistortionResult:
-    """Nigrini's Distortion Factor Model.
+    """Distortion Factor Model (Nigrini 2012, Ch. 6).
 
     Tests whether data appears systematically overstated or understated.
 
@@ -671,7 +671,7 @@ def mantissa_arc_test(
 
     Notes
     -----
-    Nigrini warns this test is "very sensitive" -- even data that passes
+    The test is "very sensitive" (Nigrini 2012, p. 170) -- even data that passes
     all other tests may fail this one. Consider using sqrt(N) or
     cubed root of N adjustments for large datasets.
 

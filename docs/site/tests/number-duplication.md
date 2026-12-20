@@ -5,12 +5,12 @@ kernelspec:
   display_name: Python 3
 myst:
   html_meta:
-    description: "Run Nigrini's number duplication test in Python with pybenford: the most frequent exact amounts and their first-two digits, to explain Benford spikes."
+    description: "Run the number duplication test in Python with pybenford: the most frequent exact amounts and their first-two digits, to explain Benford spikes."
 ---
 
 # Number duplication test
 
-The number duplication test lists the amounts that occur most often, sorted by count. Nigrini calls it "a drill-down test that identifies the specific numbers that were causing the spikes on the first-order and summation graphs" (Nigrini 2012, pp. 117-118). Usual targets include amounts behind large positive spikes on the first-two digits graph, amounts just below psychological or control thresholds, and large round numbers (p. 118). He usually runs it on each stratum of the [data profile](../data-preparation.md) separately (p. 118).
+The number duplication test lists the amounts that occur most often, sorted by count. It is "a drill-down test that identifies the specific numbers that were causing the spikes on the first-order and summation graphs" (Nigrini 2012, pp. 117-118). Usual targets include amounts behind large positive spikes on the first-two digits graph, amounts just below psychological or control thresholds, and large round numbers (p. 118). He usually runs it on each stratum of the [data profile](../data-preparation.md) separately (p. 118).
 
 pybenford returns the `top_n` values (default 10) with their counts and first-two digits, ties broken by the larger value first.
 

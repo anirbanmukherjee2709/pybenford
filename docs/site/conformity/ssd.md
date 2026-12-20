@@ -10,7 +10,7 @@ myst:
 
 # SSD distance bands
 
-The sum of squared deviations (SSD) of Kossovsky (2014, §38) is the squared distance between the actual and expected digit proportions, on the percent scale (p. 130):
+The sum of squared deviations (SSD) of Kossovsky (2014, Ch. 38) is the squared distance between the actual and expected digit proportions, on the percent scale (p. 130):
 
 $$\mathrm{SSD} = 10000 \sum_{d} (P_o - P_e)^2$$
 
@@ -18,7 +18,7 @@ Kossovsky is explicit that SSD is a distance, not a conformity test: "we are not
 
 ## Distance bands
 
-Kossovsky gives cutoffs for the first digits, the second digit (his "second order", the unconditional second digit, not Nigrini's second-order test), the first-two digits and the last-two digits (p. 132). The table below is generated from `pybenford.constants.SSD_CUTOFFS`, the values the code applies:
+Kossovsky gives cutoffs for the first digits, the second digit (his "second order", the unconditional second digit, not the second-order test of differences), the first-two digits and the last-two digits (p. 132). The table below is generated from `pybenford.constants.SSD_CUTOFFS`, the values the code applies:
 
 ```{code-cell} python
 :tags: [remove-input]
@@ -51,7 +51,7 @@ Markdown("\n".join(rows))
 
 The bounds are strict, following the text's "below" and "over": an SSD of exactly 2.0 on the first digit is acceptable, and exactly 100.0 is marginal. This differs on purpose from MAD's inclusive bounds. "marginal" is pybenford's label for the band Kossovsky leaves unnamed.
 
-No cutoffs exist in the texts for the third digit, the first-three digits, Nigrini's second-order test or the summation test. The first three report the SSD value with `ssd_band == "not_applicable"`; the summation result has no SSD.
+No cutoffs exist in the texts for the third digit, the first-three digits, the second-order test or the summation test. The first three report the SSD value with `ssd_band == "not_applicable"`; the summation result has no SSD.
 
 For the last-two digits, Kossovsky drops small values first: "those cities and town with less than 1,000 inhabitants should be eliminated" (p. 130). That way the last two digits are third-order digits or later. pybenford keeps small values unless you remove them, so to match the data the bands were set on, run the last-two digits test on `BenfordAnalysis(data, min_abs_value=1000)`.
 
@@ -111,5 +111,5 @@ for test in ("first_digit", "second_digit", "first_two_digits", "last_two_digits
 
 ## Reference
 
-- Kossovsky, A.E. (2014). *Benford's Law: Theory, The General Law of Relative Quantities, and Forensic Fraud Detection Applications*. World Scientific. §38, pp. 128-133 (formula p. 130, cutoffs p. 132).
+- Kossovsky, A.E. (2014). *Benford's Law: Theory, The General Law of Relative Quantities, and Forensic Fraud Detection Applications*. World Scientific. Ch. 38, pp. 128-133 (formula p. 130, cutoffs p. 132).
 - API: {py:func}`pybenford.statistics.ssd_test`, {py:class}`pybenford.statistics.SSDResult`, {py:class}`pybenford.statistics.SSDBand`, {py:class}`pybenford.TestResult`.

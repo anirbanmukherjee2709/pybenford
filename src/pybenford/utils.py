@@ -206,7 +206,7 @@ def clean_numeric_array(
 
 @dataclass(frozen=True)
 class Stratum:
-    """One row of a Nigrini data profile."""
+    """One row of the data profile."""
 
     name: str
     count: int
@@ -216,7 +216,7 @@ class Stratum:
 
 @dataclass(frozen=True)
 class DataProfile:
-    """Nigrini's five-stratum data profile plus an invalid stratum."""
+    """Five-stratum data profile plus an invalid stratum (Nigrini 2012, Ch. 4)."""
 
     total_count: int
     strata: tuple[Stratum, ...]
@@ -240,7 +240,7 @@ def data_profile(
     threshold: float = 10.0,
     extra_thresholds: Sequence[float] | None = None,
 ) -> DataProfile:
-    """Build Nigrini's five-stratum data profile.
+    """Build the five-stratum data profile (Nigrini 2012, Ch. 4).
 
     Standard strata: large positive (>= *threshold*), small positive
     (0 < x < *threshold*), zeros, small negative

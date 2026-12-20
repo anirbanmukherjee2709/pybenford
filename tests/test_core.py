@@ -328,7 +328,7 @@ class TestEdgeCases:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Small-sample warnings (effective sample, Nigrini §4.2)
+# Small-sample warnings (effective sample, Nigrini 2012, p. 20)
 # ═══════════════════════════════════════════════════════════════════════════
 
 

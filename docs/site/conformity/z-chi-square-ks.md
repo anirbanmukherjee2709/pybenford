@@ -5,7 +5,7 @@ kernelspec:
   display_name: Python 3
 myst:
   html_meta:
-    description: "Z-statistic, chi-square and Kolmogorov-Smirnov tests for Benford's Law as computed by pybenford, with Nigrini's formulas and the excess power problem."
+    description: "Z-statistic, chi-square and Kolmogorov-Smirnov tests for Benford's Law as computed by pybenford, their formulas and the excess power problem."
 ---
 
 # Z-statistic, chi-square and K-S
@@ -18,7 +18,7 @@ The Z-statistic tests whether one digit's actual proportion (AP) differs from it
 
 $$Z = \frac{\lvert AP - EP \rvert - \frac{1}{2N}}{\sqrt{\frac{EP(1 - EP)}{N}}}$$
 
-Nigrini applies the correction "only when it is smaller than the first term in the numerator" (p. 150), that is, he leaves it out otherwise. pybenford instead sets Z to 0 when $\lvert AP - EP \rvert \le \frac{1}{2N}$, so in those bins its Z is lower than Nigrini's. Z is unsigned: a bin is flagged when Z exceeds the two-sided critical value for `alpha`, whether the digit is over- or under-represented. The direction is the sign of `observed - expected`.
+In the book the correction is applied "only when it is smaller than the first term in the numerator" (p. 150) and left out otherwise. pybenford instead sets Z to 0 when $\lvert AP - EP \rvert \le \frac{1}{2N}$, so in those bins its Z is lower than the book's. Z is unsigned: a bin is flagged when Z exceeds the two-sided critical value for `alpha`, whether the digit is over- or under-represented. The direction is the sign of `observed - expected`.
 
 ```{code-cell} python
 from scipy.stats import norm
@@ -27,13 +27,13 @@ for alpha in (0.10, 0.05, 0.01):
     print(alpha, round(float(norm.ppf(1 - alpha / 2)), 3))
 ```
 
-Nigrini calls the Z-statistic "the correct test to test whether the actual proportion for a digit differs significantly from the expectation of Benford's Law" (p. 150). It judges one digit at a time, so with many bins some flags are expected by chance: at the 5 percent level, "we expect four or five significant spikes" among the 90 first-two digit combinations (p. 151). The two tests below judge the whole distribution.
+The Z-statistic is the test for whether one digit's actual proportion differs significantly from Benford's Law (Nigrini 2012, p. 150). It judges one digit at a time, so with many bins some flags are expected by chance: at the 5 percent level, "we expect four or five significant spikes" among the 90 first-two digit combinations (p. 151). The two tests below judge the whole distribution.
 
 ## Chi-square (whole distribution)
 
 $$\chi^2 = \sum_{i=1}^{K} \frac{(AC_i - EC_i)^2}{EC_i}$$
 
-with actual and expected counts AC and EC and $K - 1$ degrees of freedom (Nigrini 2012, Eq. 7.5, p. 153). pybenford takes the critical value from `scipy.stats.chi2` at `alpha`. Nigrini warns that chi-square "suffers from the excess power problem": with many records it almost always exceeds the critical value, a problem that "starts being noticeable for data sets with more than 5,000 records" (p. 154).
+with actual and expected counts AC and EC and $K - 1$ degrees of freedom (Nigrini 2012, Eq. 7.5, p. 153). pybenford takes the critical value from `scipy.stats.chi2` at `alpha`. Chi-square "suffers from the excess power problem" (Nigrini 2012, p. 154): with many records it almost always exceeds the critical value, a problem that "starts being noticeable for data sets with more than 5,000 records" (p. 154).
 
 It also needs expected counts of at least 5 per cell (p. 21). When any cell falls short, pybenford emits a `LowExpectedCountWarning`; see the [first-three digits test](../tests/first-three-digits.md) for an example.
 
@@ -48,7 +48,7 @@ for confidence, c in CRIT_KS.items():
     print(f"{confidence}%: {c}")
 ```
 
-Nigrini: "The inclusion of N in the formula makes the K-S test inappropriate in real-world forensic settings" (p. 157).
+Because N is in the formula, K-S is ill-suited to real-world forensic data (Nigrini 2012, p. 157).
 
 The constants $C$ come from the K-S test for continuous distributions. Digit data are discrete, with 9 to 900 bins, and on discrete data the test rejects less often than `alpha` says. Simulated from an exact Benford distribution at N = 3,144:
 

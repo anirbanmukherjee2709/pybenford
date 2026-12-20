@@ -13,9 +13,9 @@ Professional-grade Benford's Law analysis toolkit for forensic accounting, audit
 
 ## Why pybenford?
 
-`pybenford` follows the forensic accounting workflow of *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection* (Nigrini, 2012), adds Kossovsky's (2014) measures, and prints next to MAD and SSD the value that sampling noise alone would produce at your sample size. How it compares with benford_py and benfordslaw, run on the same data: [comparison page](https://anirbanmukherjee2709.github.io/pybenford/comparison.html).
+`pybenford` runs the digit tests, conformity measures and associated tests used in forensic accounting and auditing, with methods from Nigrini (2012) and Kossovsky (2014), and prints next to MAD and SSD the value that sampling noise alone would produce at your sample size. How it compares with benford_py and benfordslaw, run on the same data: [comparison page](https://anirbanmukherjee2709.github.io/pybenford/comparison.html). pybenford is an independent implementation and is not affiliated with or endorsed by the authors it cites.
 
-- MAD conformity classification with Nigrini's empirical thresholds (close, acceptable, marginally acceptable, nonconformity), with the MAD expected by chance at the sample size
+- MAD conformity classification with the empirical thresholds of Nigrini (2012, Table 7.1) (close, acceptable, marginally acceptable, nonconformity), with the MAD expected by chance at the sample size
 - SSD (sum of squared deviations) distance bands from Kossovsky (2014), with the SSD expected by chance at the sample size
 - Distortion factor model for detecting overstatement vs. understatement
 - Second-order test on differences of sorted values
@@ -120,9 +120,9 @@ print(BenfordAnalysis(data).first_two_digits())
 =======================================================
 ```
 
-Z-scores are unsigned, so a flag can mark a combination that falls short of Benford (35, 49 and 76 here) as well as a spike. At alpha 0.05, Nigrini expects "four or five" of the 90 first-two digit combinations to be flagged by chance alone (Nigrini 2012, p. 151), so six flags are not a finding by themselves.
+Z-scores are unsigned, so a flag can mark a combination that falls short of Benford (35, 49 and 76 here) as well as a spike. At alpha 0.05, "four or five" of the 90 first-two digit combinations are expected to be flagged by chance alone (Nigrini 2012, p. 151), so six flags are not a finding by themselves.
 
-"Expected by chance" is the MAD and SSD that a sample of this size, drawn from the exact expected distribution, has on average. MAD has no N in its formula but still depends on N: a perfect Benford sample of 1,000 records usually lands in Nigrini's nonconformity band on the first-two digits test. Read MAD against this value when N is in the low thousands or below.
+"Expected by chance" is the MAD and SSD that a sample of this size, drawn from the exact expected distribution, has on average. MAD has no N in its formula but still depends on N: a perfect Benford sample of 1,000 records usually lands in the nonconformity band on the first-two digits test. Read MAD against this value when N is in the low thousands or below.
 
 All results are also accessible programmatically:
 
@@ -154,7 +154,7 @@ result.test_name               # e.g. "first_digit"
 
 A complete walkthrough of every test and visualization is available in [`examples/demo.ipynb`](https://github.com/anirbanmukherjee2709/pybenford/blob/main/examples/demo.ipynb). It runs against US Census county population data and shows the output of 11 tests (every test in the table below except the third digit test, plus the Digital Development Pattern), the drill-down and order-of-magnitude reports, 6 plot functions, and programmatic result access.
 
-The same 3,144 US counties are also in a runnable Kaggle notebook, [Benford's Law forensic workflow in Python](https://www.kaggle.com/code/anmukherjee/benford-s-law-forensic-workflow-in-python). It runs the Nigrini tests, then plants a manipulation and shows which tests catch it.
+The same 3,144 US counties are also in a runnable Kaggle notebook, [Benford's Law forensic workflow in Python](https://www.kaggle.com/code/anmukherjee/benford-s-law-forensic-workflow-in-python). It runs the full set of digit tests, then plants a manipulation and shows which tests catch it.
 
 
 ## Data Preparation
@@ -167,10 +167,10 @@ analysis = BenfordAnalysis(
     drop_zero=True,              # exclude zeros (default: True)
 )
 
-print(analysis.profile)          # data profile per Nigrini Ch. 4
+print(analysis.profile)          # count and total per stratum
 ```
 
-`sign_filter` separates income from expense items for independent analysis. Nigrini usually runs the primary digit tests on positive and negative numbers separately, "because the incentive to manipulate is opposite" (Nigrini 2012, p. 71); the default `"all"` pools them as absolute values. `min_abs_value` excludes values below a minimum magnitude, since very small numbers distort digit distributions.
+`sign_filter` separates income from expense items for independent analysis. The primary digit tests are usually run on positive and negative numbers separately, "because the incentive to manipulate is opposite" (Nigrini 2012, p. 71); the default `"all"` pools them as absolute values. `min_abs_value` excludes values below a minimum magnitude, since very small numbers distort digit distributions.
 
 ## Visualization
 
@@ -194,23 +194,23 @@ The mantissa plots take only a `MantissaArcResult`: the old `data` argument of `
 
 ## Available Tests
 
-| Method | Description | Reference |
+| Method | Description | Chapter in Nigrini (2012) |
 |--------|-------------|-----------|
-| `first_digit()` | First significant digit (1-9) | Nigrini Ch. 4 |
-| `second_digit()` | Second significant digit (0-9) | Nigrini Ch. 4 |
-| `third_digit()` | Third significant digit (0-9) | Nigrini Ch. 1 (Table 1.2) |
-| `first_two_digits()` | First two digits (10-99) | Nigrini Ch. 4 |
-| `first_three_digits()` | First three digits (100-999) | Nigrini Ch. 7 (Table 7.1) |
-| `last_two_digits()` | Last two digits (00-99), uniform expected | Nigrini Ch. 6 |
-| `second_order()` | Digit test on sorted differences | Nigrini Ch. 5 |
-| `summation()` | Sum proportions vs. uniform 1/90 | Nigrini Ch. 5 |
-| `distortion_factor()` | Overstatement/understatement detection | Nigrini Ch. 6 |
-| `mantissa_arc()` | Uniformity of mantissas on unit circle | Nigrini Ch. 7 |
-| `number_duplication()` | Most frequently duplicated values | Nigrini Ch. 6 |
+| `first_digit()` | First significant digit (1-9) | Ch. 4 |
+| `second_digit()` | Second significant digit (0-9) | Ch. 4 |
+| `third_digit()` | Third significant digit (0-9) | Ch. 1 (Table 1.2) |
+| `first_two_digits()` | First two digits (10-99) | Ch. 4 |
+| `first_three_digits()` | First three digits (100-999) | Ch. 7 (Table 7.1) |
+| `last_two_digits()` | Last two digits (00-99), uniform expected | Ch. 6 |
+| `second_order()` | Digit test on sorted differences | Ch. 5 |
+| `summation()` | Sum proportions vs. uniform 1/90 | Ch. 5 |
+| `distortion_factor()` | Overstatement/understatement detection | Ch. 6 |
+| `mantissa_arc()` | Uniformity of mantissas on unit circle | Ch. 7 |
+| `number_duplication()` | Most frequently duplicated values | Ch. 6 |
 
 ## Drill-Down
 
-`drill_down(test, digits)` returns the records behind one or more bins of a digit test, the step Nigrini (2012) uses to find "the specific numbers that were causing the spikes" (Ch. 6, p. 117; his Fig. 6.13 on pp. 127-128 lists the amounts for one first-two digit combination, largest first). On the census `data` above, first-two digits 66 is flagged:
+`drill_down(test, digits)` returns the records behind one or more bins of a digit test, the step that finds "the specific numbers that were causing the spikes" (Nigrini 2012, Ch. 6, p. 117; Fig. 6.13 on pp. 127-128 lists the amounts for one first-two digit combination, largest first). On the census `data` above, first-two digits 66 is flagged:
 
 ```python
 analysis = BenfordAnalysis(data)
@@ -288,7 +288,7 @@ print(BenfordAnalysis(data).digital_development())
 | Second digit | III (endpoints) | ES04(left) < −2% and ES04(right) > +6% | SPD2(left) < −1.0 and SPD2(right) > +1.0 | 161 |
 | Second digit | IV (spread) | Σ\|ES04\| > 15% | Σ\|SPD2\| > 3 | 161 |
 
-All thresholds are the author's empirical ones, "based on the studies and careful observations of actual results from a diverse set of real-life random data performed by the author" (p. 152). Test II and IV sums grow with the number of intervals, and the source makes no adjustment for it.
+All thresholds are the author's own empirical ones, set from observing many real-life data sets (p. 152). Test II and IV sums grow with the number of intervals, and the source makes no adjustment for it.
 
 ## Statistical Measures
 
@@ -297,14 +297,14 @@ Each digit test result includes:
 - Z-statistic per digit bin (Fleiss continuity correction)
 - Chi-square goodness-of-fit with critical value
 - Kolmogorov-Smirnov statistic with critical value
-- MAD (Mean Absolute Deviation) with Nigrini's conformity classification
+- MAD (Mean Absolute Deviation) with the Table 7.1 conformity classification
 - SSD (Sum of Squared Deviations) with Kossovsky's distance band
 - The MAD and SSD expected by chance at the sample size
 - Per-bin significance flags at a chosen alpha (digit tests accept the K-S confidence levels 80% to 99.99999%)
 
 ### MAD Conformity Thresholds
 
-MAD is the preferred conformity measure because chi-square and KS become overly sensitive with large datasets: Nigrini notes that "near perfection was required for data sets of 25,000 records or more" (Nigrini 2012, p. 158). N is not in the MAD formula, but MAD is not free of sample size: small samples score worse by chance alone, and Nigrini's thresholds come from large data sets (p. 170). Each result reports the MAD expected by chance as `mad_null_mean`.
+MAD is the preferred conformity measure because chi-square and KS become overly sensitive with large datasets: "near perfection was required for data sets of 25,000 records or more" (Nigrini 2012, p. 158). N is not in the MAD formula, but MAD is not free of sample size: small samples score worse by chance alone, and the MAD thresholds come from large data sets (p. 170). Each result reports the MAD expected by chance as `mad_null_mean`.
 
 | Test | Close | Acceptable | Marginal | Nonconformity |
 |------|-------|------------|----------|---------------|

@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-21
+
+Attribution and wording release. No change to any computed value.
+
+### Changed
+
+- README and docs site describe pybenford as an independent implementation
+  of published methods (Nigrini 2012, Kossovsky 2014), not affiliated with or
+  endorsed by the authors. Prose now makes the test or pybenford the subject;
+  every quotation and page citation is kept
+- `SmallSampleWarning` and `LowExpectedCountWarning` messages no longer carry
+  a book citation, and the summation report's trend note no longer prints one.
+  The docstrings keep the citations
+- Citations of the form "Nigrini §4.2" were wrong (the book has no numbered
+  sections) and now give chapter and page, e.g. Nigrini (2012), Ch. 1, p. 20
+- Docs page descriptions name the test instead of the author
+- Removed `nigrini` from the package keywords and CITATION.cff keywords
+- A repeated long quotation from Kossovsky (2014, p. 152) is paraphrased
+  outside the Digital Development Pattern page
+
+### Removed
+
+- Internal planning specs (`docs/*_spec.md`) and `docs/reference.md` are no
+  longer in the repository or the sdist
+
 ## [0.3.2] - 2026-12-20
 
 Accuracy release after an independent review of the README and the docs site.
@@ -56,7 +81,7 @@ Accuracy release after an independent review of the README and the docs site.
 - `DrillDownResult`, `MagnitudeResult` and `DevelopmentResult` are exported
   from `pybenford`, so `from pybenford import DrillDownResult` works. The
   `pybenford.core` paths still work
-- README links the Kaggle notebook that runs the Nigrini tests on the Census
+- README links the Kaggle notebook that runs the digit tests on the Census
   county data
 
 ### Fixed

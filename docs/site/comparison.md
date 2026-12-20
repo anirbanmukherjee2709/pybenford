@@ -14,8 +14,8 @@ This page compares pybenford with the two most complete other Benford's Law pack
 
 ## In short
 
-- **pybenford** is built around Nigrini (2012): the data profile and sign filter, the digit tests, the second-order and summation tests, number duplication, the distortion factor model and the mantissa arc test with a p-value, with Nigrini's MAD conformity bands. Its only runtime dependencies are NumPy and SciPy.
-- **benford_py** covers most of the same Nigrini tests and adds statistics pybenford does not have: MSE, Bhattacharyya distance, Kullback-Leibler divergence, rolling MAD and MSE, summation for first, first-two and first-three digits, and the second-order test on all five of its digit tests. Its latest PyPI release, 0.5.0, was uploaded on 2021-06-29.
+- **pybenford** covers the forensic tests described in Nigrini (2012): the data profile and sign filter, the digit tests, the second-order and summation tests, number duplication, the distortion factor model and the mantissa arc test with a p-value, with the MAD conformity bands of Nigrini (2012, Table 7.1). Its only runtime dependencies are NumPy and SciPy.
+- **benford_py** covers most of the same tests and adds statistics pybenford does not have: MSE, Bhattacharyya distance, Kullback-Leibler divergence, rolling MAD and MSE, summation for first, first-two and first-three digits, and the second-order test on all five of its digit tests. Its latest PyPI release, 0.5.0, was uploaded on 2021-06-29.
 - **benfordslaw** runs one digit position per object, with chi-square, K-S, a Fisher-combined p-value, and Excess MAD (Barney & Schulzke 2016), which neither of the other two packages reports. It has no second-order, summation, mantissa, duplication or first-three digits test. Its latest PyPI release, 2.1.1, was uploaded on 2026-10-22.
 
 Release dates are from PyPI, checked on 2026-12-13.
@@ -101,8 +101,8 @@ Checked against the source code of the versions above.
 | Negative numbers | `sign_filter="all"`, `"positive"` or `"negative"` | `sign="all"`, `"pos"` or `"neg"` | dropped: keeps values ≥ 1, and for digit position d values ≥ 10^(d−1) (≥ 10 for first-two digits) |
 | Per-digit Z-statistics | yes | yes | no |
 | Chi-square | yes, against the critical value | yes, against the critical value | yes, as a p-value |
-| K-S | Nigrini's, on cumulative proportions | Nigrini's, on cumulative proportions | `scipy.stats.ks_2samp` on the observed and expected count vectors |
-| MAD with Nigrini's conformity bands | first, second, first-two and first-three digits | first, second, first-two and first-three digits | first-two digits only; other tests are labelled from Excess MAD |
+| K-S | Nigrini (2012) Eq. 7.6, on cumulative proportions | Nigrini (2012) Eq. 7.6, on cumulative proportions | `scipy.stats.ks_2samp` on the observed and expected count vectors |
+| MAD with Table 7.1 conformity bands | first, second, first-two and first-three digits | first, second, first-two and first-three digits | first-two digits only; other tests are labelled from Excess MAD |
 | Excess MAD | no | no | yes |
 | Kossovsky's SSD distance bands | first, second, first-two and last-two digits; SSD value only for the other digit tests | no | no |
 | MSE, Bhattacharyya, Kullback-Leibler | no | yes | no |
@@ -217,7 +217,7 @@ With N in the thousands, gaps of this size move MAD and chi-square, which is the
 
 ### Conformity labels
 
-pybenford and benford_py label MAD with Nigrini's critical values for each test (Nigrini 2012, Table 7.1; see [MAD conformity levels](conformity/mad.md)). benfordslaw uses Nigrini's bands only for the first-two digits test. For every other position it labels the result from Excess MAD, the MAD minus the MAD expected for a Benford-conforming sample of the same size (Barney & Schulzke 2016), with cut-offs at 0, 0.001 and 0.002 in its source. On the second digit test:
+pybenford and benford_py label MAD with the critical values for each test (Nigrini 2012, Table 7.1; see [MAD conformity levels](conformity/mad.md)). benfordslaw uses those bands only for the first-two digits test. For every other position it labels the result from Excess MAD, the MAD minus the MAD expected for a Benford-conforming sample of the same size (Barney & Schulzke 2016), with cut-offs at 0, 0.001 and 0.002 in its source. On the second digit test:
 
 ```{code-cell} python
 second = bl_results["second"]
@@ -265,7 +265,7 @@ for name, pyb_test, bp_test in [
     print(f"{name:<19} pybenford N = {pyb_test.n:,}   benford_py N = {bp_test.limit_N:,}")
 ```
 
-Nigrini describes deleting numbers below 10 as an optional step for the primary tests (Nigrini 2012, p. 71) and suggests it for the last-two digits test (p. 129). In pybenford that is `BenfordAnalysis(data, min_abs_value=10)`; no county here is below 10. For currency, pybenford's last-two digits test needs amounts multiplied by 100 first (see [Last-two digits test](tests/last-two-digits.md)), where benford_py does this through `decimals`.
+Deleting numbers below 10 is an optional step for the primary tests (Nigrini 2012, p. 71) and a suggested one for the last-two digits test (p. 129). In pybenford that is `BenfordAnalysis(data, min_abs_value=10)`; no county here is below 10. For currency, pybenford's last-two digits test needs amounts multiplied by 100 first (see [Last-two digits test](tests/last-two-digits.md)), where benford_py does this through `decimals`.
 
 ## What the others offer that pybenford does not
 

@@ -10,7 +10,7 @@ myst:
 
 # Drill-down
 
-A spike in a digit test is a lead, not a finding; the next step is to look at the records behind it. Nigrini (2012) describes the number duplication test as "a drill-down test that identifies the specific numbers that were causing the spikes on the first-order and summation graphs" (Ch. 6, p. 117). His Fig. 6.13 (pp. 127-128) is a query that takes one first-two digit combination and lists those amounts, "the largest amounts first".
+A spike in a digit test is a lead, not a finding; the next step is to look at the records behind it. The number duplication test is "a drill-down test that identifies the specific numbers that were causing the spikes on the first-order and summation graphs" (Nigrini 2012, Ch. 6, p. 117). Fig. 6.13 there (pp. 127-128) is a query that takes one first-two digit combination and lists those amounts, "the largest amounts first".
 
 `BenfordAnalysis.drill_down(test, digits)` does this for any digit test. It returns the input positions and original values of the records whose bin is in `digits`. There are no thresholds.
 

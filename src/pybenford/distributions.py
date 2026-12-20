@@ -27,7 +27,7 @@ callers from accidentally mutating shared state.
 References
 ----------
 - Nigrini, M.J. (2012). *Benford's Law: Applications for Forensic
-  Accounting, Auditing, and Fraud Detection*. Wiley. §1.
+  Accounting, Auditing, and Fraud Detection*. Wiley. Ch. 1.
 - Hill, T.P. (1995). "A Statistical Derivation of the Significant-Digit
   Law." *Statistical Science* 10(4).
 """
@@ -153,7 +153,7 @@ def second_digit_distribution() -> NDArray[np.float64]:
         Shape ``(10,)``. Index ``i`` is the probability that the
         second significant digit equals ``i``. Much closer to uniform
         than the first-digit distribution, with a residual bias toward
-        low digits (Nigrini §4 covers the per-``d_1`` conditional form).
+        low digits (Nigrini 2012, Eq. 4.1 gives the per-``d_1`` conditional form).
 
     Examples
     --------
@@ -205,7 +205,7 @@ def first_two_digits_distribution() -> NDArray[np.float64]:
 
     ``P(D_1 D_2 = d) = log10(1 + 1/d)``.
 
-    Nigrini's primary recommended test — more diagnostic than the
+    The primary test in forensic practice — more diagnostic than the
     first-digit test because the 90 bins catch bias patterns that the
     nine-bin first-digit histogram blurs out.
 

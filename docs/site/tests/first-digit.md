@@ -5,14 +5,14 @@ kernelspec:
   display_name: Python 3
 myst:
   html_meta:
-    description: "Run the Benford's Law first digit test in Python with pybenford: expected proportions, Z-statistics, chi-square, K-S and Nigrini MAD conformity."
+    description: "Run the Benford's Law first digit test in Python with pybenford: expected proportions, Z-statistics, chi-square, K-S and MAD conformity."
 ---
 
 # First digit test
 
 The first digit test compares the share of records whose first significant digit is 1, 2, ..., 9 with Benford's Law, $P(D_1 = d) = \log_{10}(1 + 1/d)$ (Nigrini 2012, Eq. 1.1).
 
-Nigrini calls it a high-level test that "is usually of too high a level to be of too much use", useful mainly for small data sets of perhaps 300 records (Nigrini 2012, p. 74). He advises against running the first-two digits test on fewer than 300 records (p. 20). On larger data, the [first-two digits test](first-two-digits.md) points to the specific digit combinations behind a spike.
+It is a high-level test that "is usually of too high a level to be of too much use", useful mainly for small data sets of perhaps 300 records (Nigrini 2012, p. 74), since the first-two digits test should not be run on fewer than 300 records (p. 20). On larger data, the [first-two digits test](first-two-digits.md) points to the specific digit combinations behind a spike.
 
 ## Run it
 
@@ -52,8 +52,8 @@ print(result)
 
 ## Read the result
 
-- `Z-Score` and `*`: the per-digit Z-statistic with a continuity correction (Nigrini 2012, Eq. 7.1). A `*` marks a bin whose Z exceeds the two-sided critical value for `alpha` (1.96 at the default 0.05). See [Z-statistic, chi-square and K-S](../conformity/z-chi-square-ks.md).
-- `MAD`: mean absolute deviation, classified against Nigrini's first-digit critical values. See [MAD conformity levels](../conformity/mad.md).
+- `Z-Score` and `*`: the per-digit Z-statistic with a continuity correction. A `*` marks a bin whose Z exceeds the two-sided critical value for `alpha` (1.96 at the default 0.05). See [Z-statistic, chi-square and K-S](../conformity/z-chi-square-ks.md).
+- `MAD`: mean absolute deviation, classified against the first-digit critical values (Nigrini 2012, Table 7.1). See [MAD conformity levels](../conformity/mad.md).
 - `SSD`: Kossovsky's distance band. `Expected by chance`: the MAD and SSD that a sample of this size, drawn from the test's expected distribution, has on average. See [SSD distance bands](../conformity/ssd.md).
 - `Chi-Square` and `KS`: whole-distribution tests that take N into account, so they reject more readily as N grows. Read them alongside MAD.
 
