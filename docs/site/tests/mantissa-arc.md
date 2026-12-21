@@ -59,7 +59,7 @@ print(result)
 ## Read the result
 
 - `Gravity Center`: $(\bar{x}, \bar{y})$.
-- `L2 Statistic`: the length of the mean vector (see above).
+- `L Statistic`: the length of the mean vector, `result.L2` (see above).
 - `Mean Angle`: the direction of the center of gravity. It has no diagnostic value when the center is near the origin.
 - `P-Value`: small values reject uniform mantissas.
 

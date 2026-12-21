@@ -190,7 +190,7 @@ def plot_digit_test(
 def plot_summation(
     result: SummationResult,
     *,
-    highlight_significant: bool = True,
+    highlight_significant: bool = False,
     title: str | None = None,
     figsize: tuple[float, float] = (14, 6),
     ax: Axes | None = None,
@@ -202,7 +202,10 @@ def plot_summation(
     result
         A :class:`~pybenford.core.SummationResult`.
     highlight_significant
-        Color bars red where ``result.significant_flags`` is True.
+        Color bars red where ``result.significant_flags`` is True. Off by
+        default: the summation flags are heuristic and flag many bins even on
+        data that follow Benford's Law (see
+        :class:`~pybenford.core.SummationResult`).
     title
         Plot title.
     figsize
@@ -242,10 +245,10 @@ def plot_summation(
     ax_.set_title(title or "Summation Test")
     ax_.legend(loc="upper right", fontsize=8, framealpha=0.8)
 
-    info = f"Grand sum={result.grand_sum:,.2f}\nχ²={result.chi_square:.2f}\nn={result.n:,}"
+    info = f"Grand sum={result.grand_sum:,.2f}\nn={result.n:,}"
     ax_.text(
         0.98,
-        0.95,
+        0.80,
         info,
         transform=ax_.transAxes,
         fontsize=8,

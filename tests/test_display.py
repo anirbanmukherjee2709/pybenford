@@ -342,7 +342,8 @@ class TestMantissaArcResultStr:
         assert "Gravity Center:" in s
         assert "-0.0100" in s
         assert "0.0200" in s
-        assert "L2 Statistic:" in s
+        assert "L Statistic:" in s
+        assert "L2 Statistic" not in s
         assert "0.0250" in s
         assert "rad" in s
         assert "deg" in s

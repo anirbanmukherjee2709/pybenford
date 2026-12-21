@@ -190,7 +190,7 @@ class MantissaArcResult:
         border = "=" * w
         lines: list[str] = [border, "  Mantissa Arc Test", border]
         lines.append(f" Gravity Center:  ({self.mean_x:.4f}, {self.mean_y:.4f})")
-        lines.append(f" L2 Statistic:     {self.L2:.4f}")
+        lines.append(f" L Statistic:       {self.L2:.4f}")
         deg = self.mean_angle * 180.0 / math.pi
         lines.append(f" Mean Angle:        {self.mean_angle:.4f} rad  ({deg:.2f} deg)")
         lines.append(f" P-Value:           {self.p_value:.4f}")
