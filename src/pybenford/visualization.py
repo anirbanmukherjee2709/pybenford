@@ -243,14 +243,17 @@ def plot_summation(
     ax_.set_xticklabels(digits, rotation=90, fontsize=6)
     ax_.set_ylabel("Sum Proportion (%)")
     ax_.set_title(title or "Summation Test")
-    ax_.legend(loc="upper right", fontsize=8, framealpha=0.8)
+    legend = ax_.legend(loc="upper right", fontsize=8, framealpha=0.8)
 
+    # Anchored to the legend's bottom-right corner so the two never overlap,
+    # whatever the figure size or font.
     info = f"Grand sum={result.grand_sum:,.2f}\nn={result.n:,}"
-    ax_.text(
-        0.98,
-        0.80,
+    ax_.annotate(
         info,
-        transform=ax_.transAxes,
+        xy=(1.0, 0.0),
+        xycoords=legend,
+        xytext=(-3, -6),
+        textcoords="offset points",
         fontsize=8,
         verticalalignment="top",
         horizontalalignment="right",

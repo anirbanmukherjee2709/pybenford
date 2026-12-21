@@ -140,7 +140,7 @@ class TestPlotSummation:
         assert "n=" in info
         assert "χ²" not in info
 
-    @pytest.mark.parametrize("figsize", [(14, 6), (6.4, 4.8), (8, 3)])
+    @pytest.mark.parametrize("figsize", [(14, 6), (6.4, 4.8), (8, 3), (5, 2.5)])
     def test_info_box_clear_of_legend(
         self, ba: BenfordAnalysis, figsize: tuple[float, float]
     ) -> None:
