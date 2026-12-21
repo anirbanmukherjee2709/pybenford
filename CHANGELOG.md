@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-21
+
+Plot and label release. No change to any computed value.
+
+### Changed
+
+- `plot_summation` no longer colours flagged bins red by default
+  (`highlight_significant` now defaults to `False`). The summation flags are
+  heuristic and flag many bins even on data that follow Benford's Law; pass
+  `highlight_significant=True` to show them
+- `plot_summation` info box drops the chi-square, matching the printed report
+  since 0.3.2, and sits below the legend instead of on top of it
+- The mantissa arc report labels the length of the mean vector
+  `L Statistic` instead of `L2 Statistic`. The value was always L, not L
+  squared. The attribute is still `MantissaArcResult.L2`
+
 ## [0.3.3] - 2026-12-21
 
 Attribution and wording release. No change to any computed value.

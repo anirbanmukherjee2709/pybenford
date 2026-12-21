@@ -17,6 +17,7 @@ from matplotlib.figure import Figure
 
 from pybenford.core import BenfordAnalysis
 from pybenford.visualization import (
+    COLORS,
     plot_digit_test,
     plot_distortion_factor,
     plot_mantissa_arc,
@@ -115,6 +116,43 @@ class TestPlotSummation:
         path = tmp_path / "summation.png"
         fig.savefig(path)
         assert path.stat().st_size > 0
+
+    @staticmethod
+    def _bar_colors(ax: Axes) -> list[str]:
+        return [mpl.colors.to_hex(p.get_facecolor()) for p in ax.patches]
+
+    def test_flags_not_highlighted_by_default(self, ba: BenfordAnalysis) -> None:
+        result = ba.summation()
+        assert result.significant_flags.any()
+        _fig, ax = plot_summation(result)
+        assert COLORS["significant"].lower() not in self._bar_colors(ax)
+
+    def test_flags_highlighted_on_request(self, ba: BenfordAnalysis) -> None:
+        result = ba.summation()
+        _fig, ax = plot_summation(result, highlight_significant=True)
+        is_red = [c == COLORS["significant"].lower() for c in self._bar_colors(ax)]
+        assert is_red == result.significant_flags.tolist()
+
+    def test_info_box_has_no_chi_square(self, ba: BenfordAnalysis) -> None:
+        _fig, ax = plot_summation(ba.summation())
+        info = ax.texts[0].get_text()
+        assert "Grand sum=" in info
+        assert "n=" in info
+        assert "χ²" not in info
+
+    @pytest.mark.parametrize("figsize", [(14, 6), (6.4, 4.8), (8, 3), (5, 2.5)])
+    def test_info_box_clear_of_legend(
+        self, ba: BenfordAnalysis, figsize: tuple[float, float]
+    ) -> None:
+        fig, ax = plot_summation(ba.summation(), figsize=figsize)
+        fig.canvas.draw()
+        renderer = fig.canvas.get_renderer()  # type: ignore[attr-defined]
+        legend = ax.get_legend()
+        patch = ax.texts[0].get_bbox_patch()
+        assert legend is not None and patch is not None
+        legend_box = legend.get_window_extent(renderer)
+        info_box = patch.get_window_extent(renderer)
+        assert not legend_box.overlaps(info_box)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
