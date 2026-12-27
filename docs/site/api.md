@@ -24,6 +24,9 @@ Generated from the docstrings of the installed package.
 .. autoclass:: pybenford.SummationResult
    :no-members:
 
+.. autoclass:: pybenford.ChanceFitResult
+   :no-members:
+
 .. autoclass:: pybenford.statistics.DistortionResult
    :no-members:
 
@@ -64,6 +67,8 @@ Generated from the docstrings of the installed package.
 .. autoclass:: pybenford.SmallSampleWarning
 
 .. autoclass:: pybenford.LowExpectedCountWarning
+
+.. autoclass:: pybenford.MADSampleSizeWarning
 ```
 
 ## Plots

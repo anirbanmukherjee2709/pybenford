@@ -44,7 +44,7 @@ print(analysis.n)
 print(analysis.cleaning_report)
 ```
 
-The `SmallSampleWarning` above is expected. The general rule is at least 1,000 records before expecting good conformity, and no first-two digits test on fewer than 300 (Nigrini 2012, p. 20). pybenford warns when the cleaned sample is below 1,000, and when the effective sample of the first-two digits, first-three digits, second-order or summation test is below 300. A `LowExpectedCountWarning` is separate: it flags chi-square cells with an expected count below 5 (p. 21).
+The `SmallSampleWarning` above is expected. The general rule is at least 1,000 records before expecting good conformity, and no first-two digits test on fewer than 300 (Nigrini 2012, p. 20). pybenford warns when the cleaned sample is below 1,000, and when the effective sample of the first-two digits, first-three digits, second-order or summation test is below 300. A `LowExpectedCountWarning` is separate: it flags chi-square cells with an expected count below 5 (p. 21). A `MADSampleSizeWarning` says the sample is too small for the MAD conformity label of that test; see [MAD and sample size](conformity/mad.md#mad-and-sample-size).
 
 ## Data profile
 
@@ -61,4 +61,4 @@ NaN and infinite values appear as an `Invalid` stratum. The boundary between lar
 ## Reference
 
 - Nigrini, M.J. (2012). *Benford's Law: Applications for Forensic Accounting, Auditing, and Fraud Detection*. Wiley. Ch. 1, pp. 20-21; Ch. 4, p. 71 and "Data Profile", pp. 72-73; Ch. 6, p. 118.
-- API: {py:class}`pybenford.BenfordAnalysis`, {py:class}`pybenford.CleaningReport`, {py:class}`pybenford.DataProfile`, {py:class}`pybenford.SmallSampleWarning`, {py:class}`pybenford.LowExpectedCountWarning`.
+- API: {py:class}`pybenford.BenfordAnalysis`, {py:class}`pybenford.CleaningReport`, {py:class}`pybenford.DataProfile`, {py:class}`pybenford.SmallSampleWarning`, {py:class}`pybenford.LowExpectedCountWarning`, {py:class}`pybenford.MADSampleSizeWarning`.

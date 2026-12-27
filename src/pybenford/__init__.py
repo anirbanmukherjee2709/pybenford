@@ -6,9 +6,11 @@ from typing import TYPE_CHECKING
 
 from pybenford.core import (
     BenfordAnalysis,
+    ChanceFitResult,
     DevelopmentResult,
     DrillDownResult,
     LowExpectedCountWarning,
+    MADSampleSizeWarning,
     MagnitudeResult,
     SmallSampleWarning,
     SummationResult,
@@ -83,6 +85,7 @@ def __dir__() -> list[str]:
 
 __all__ = [
     "BenfordAnalysis",
+    "ChanceFitResult",
     "CleaningReport",
     "DataProfile",
     "DevelopmentResult",
@@ -90,6 +93,7 @@ __all__ = [
     "DrillDownResult",
     "DuplicationResult",
     "LowExpectedCountWarning",
+    "MADSampleSizeWarning",
     "MagnitudeResult",
     "SmallSampleWarning",
     "Stratum",
