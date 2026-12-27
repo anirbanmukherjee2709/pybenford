@@ -12,7 +12,7 @@ myst:
 
 The first-two digits test compares the 90 first-two digit combinations 10 to 99 with Benford's Law, $P(D_1D_2 = d) = \log_{10}(1 + 1/d)$ (Nigrini 2012, Eq. 1.3).
 
-It is "a more focused test than the first digits test", there "to detect abnormal duplications of digits and possible biases in the data" (Nigrini 2012, p. 78). Typical findings include spikes just below control thresholds, such as 24 where expenses of \$25 and over need a voucher, and spikes at 48, 49, 98 and 99 just below psychological cutoffs such as \$500 or \$1,000 (pp. 78-79). He advises against running it on fewer than 300 records (p. 20); pybenford emits a `SmallSampleWarning` below that size.
+It is "a more focused test than the first digits test", there "to detect abnormal duplications of digits and possible biases in the data" (Nigrini 2012, p. 78). Typical findings include spikes just below control thresholds, such as 24 where expenses of \$25 and over need a voucher, and spikes at 48, 49, 98 and 99 just below psychological cutoffs such as \$500 or \$1,000 (pp. 78-79). He advises against running it on fewer than 300 records (p. 20); pybenford emits a `SmallSampleWarning` below that size. The MAD conformity label needs more records than that. Below about 1,950, sampling noise alone gives an average MAD above the Acceptable bound, so pybenford emits a `MADSampleSizeWarning`; use [`chance_fit()`](../conformity/chance-fit.md) there instead of the label.
 
 With 90 bins, the printed report lists only the flagged combinations. The full arrays are on the result.
 

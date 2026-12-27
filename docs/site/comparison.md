@@ -104,6 +104,7 @@ Checked against the source code of the versions above.
 | K-S | Nigrini (2012) Eq. 7.6, on cumulative proportions | Nigrini (2012) Eq. 7.6, on cumulative proportions | `scipy.stats.ks_2samp` on the observed and expected count vectors |
 | MAD with Table 7.1 conformity bands | first, second, first-two and first-three digits | first, second, first-two and first-three digits | first-two digits only; other tests are labelled from Excess MAD |
 | Excess MAD | no | no | yes |
+| MAD against random Benford samples of the same size | yes, `chance_fit()` on the first, second, third, first-two and first-three digits, with a p-value for a worse fit and one for a closer fit than chance | no | no; Excess MAD subtracts an approximate expected MAD, without a p-value |
 | Kossovsky's SSD distance bands | first, second, first-two and last-two digits; SSD value only for the other digit tests | no | no |
 | MSE, Bhattacharyya, Kullback-Leibler | no | yes | no |
 | Rolling MAD and MSE | no | yes | no |
