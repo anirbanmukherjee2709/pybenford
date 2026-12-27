@@ -10,6 +10,7 @@ import pytest
 from pybenford.core import (
     BenfordAnalysis,
     LowExpectedCountWarning,
+    MADSampleSizeWarning,
     SmallSampleWarning,
     SummationResult,
     TestResult,
@@ -397,8 +398,9 @@ class TestLowExpectedCountWarning:
         n_low = int(np.sum(first_two_digits_distribution() * 1000 < 5))
         with pytest.warns(LowExpectedCountWarning) as record:
             ba.first_two_digits()
-        assert len(record) == 1
-        message = str(record[0].message)
+        low = [w for w in record if issubclass(w.category, LowExpectedCountWarning)]
+        assert len(low) == 1
+        message = str(low[0].message)
         assert f"{n_low} of 90" in message
         assert "smallest 4.36" in message
 
@@ -411,6 +413,57 @@ class TestLowExpectedCountWarning:
     def test_not_a_small_sample_warning(self) -> None:
         # Filters on SmallSampleWarning must not swallow (or escalate) it.
         assert not issubclass(LowExpectedCountWarning, SmallSampleWarning)
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# MAD label below its usable sample size
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+class TestMADSampleSizeWarning:
+    @pytest.mark.parametrize(
+        ("method", "warn_n", "silent_n"),
+        [
+            ("first_digit", 300, 400),
+            ("second_digit", 500, 1000),
+            ("first_two_digits", 1800, 2000),
+            ("first_three_digits", 3000, 4000),
+            ("second_order", 1800, 2001),
+        ],
+    )
+    def test_boundary(self, method: str, warn_n: int, silent_n: int) -> None:
+        ba = _make_analysis(warn_n)
+        with pytest.warns(MADSampleSizeWarning, match=f"^{method} test: with "):
+            getattr(ba, method)()
+
+        ba = _make_analysis(silent_n)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", MADSampleSizeWarning)
+            getattr(ba, method)()
+
+    @pytest.mark.parametrize("method", ["third_digit", "last_two_digits"])
+    def test_silent_without_a_label(self, method: str) -> None:
+        ba = _make_analysis(100)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", MADSampleSizeWarning)
+            getattr(ba, method)()
+
+    def test_not_a_small_sample_warning(self) -> None:
+        assert not issubclass(MADSampleSizeWarning, SmallSampleWarning)
+
+
+class TestLastTwoDigitsFractionWarning:
+    def test_cents_warn_and_values_are_still_rounded(self) -> None:
+        ba = BenfordAnalysis(np.full(1000, 1234.56))
+        with pytest.warns(UserWarning, match="multiply amounts by 100"):
+            result = ba.last_two_digits()
+        assert result.counts[35] == 1000
+
+    def test_whole_numbers_silent(self) -> None:
+        ba = BenfordAnalysis(np.arange(1000, 2000))
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            ba.last_two_digits()
 
 
 # ═══════════════════════════════════════════════════════════════════════════

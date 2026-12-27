@@ -64,6 +64,8 @@ Generated from the docstrings of the installed package.
 .. autoclass:: pybenford.SmallSampleWarning
 
 .. autoclass:: pybenford.LowExpectedCountWarning
+
+.. autoclass:: pybenford.MADSampleSizeWarning
 ```
 
 ## Plots

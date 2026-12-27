@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-27
+
+Warning release. No change to any computed value.
+
+### Added
+
+- `MADSampleSizeWarning`: raised when a sample is too small for the MAD
+  conformity label of a test, that is, when the MAD expected from sampling
+  noise alone is above the Acceptable bound. On 1,000 records, 93% of samples
+  drawn from the exact Benford distribution are labelled nonconforming on the
+  first-two digits test. Not a `SmallSampleWarning` subclass
+- `last_two_digits()` warns when values have a fractional part. It rounds to
+  whole units, so cents were never tested; the docstring now says to multiply
+  currency by 100 first
+
 ## [0.3.4] - 2026-12-21
 
 Plot and label release. No change to any computed value.

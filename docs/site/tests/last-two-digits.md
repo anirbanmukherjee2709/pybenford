@@ -12,7 +12,7 @@ myst:
 
 The last-two digits test checks whether the last two digits (00 to 99) are uniform, each with expected proportion 0.01. It is not a Benford distribution test. It is "a powerful test for number invention", based on the fact that "the digit frequencies become uniform (equal) as we move to the right in a number" (Nigrini 2012, p. 129).
 
-What counts as the last two digits depends on the data. The usual choice is the cents for currency and the tens and units for integers such as population counts (Nigrini 2012, p. 129). pybenford takes the last two digits of $|x|$ rounded to the nearest integer. For currency, multiply amounts by 100 first so the cents become the last two digits.
+What counts as the last two digits depends on the data. The usual choice is the cents for currency and the tens and units for integers such as population counts (Nigrini 2012, p. 129). pybenford takes the last two digits of $|x|$ rounded to the nearest integer. For currency, multiply amounts by 100 first so the cents become the last two digits; pybenford warns when values have a fractional part.
 
 No MAD thresholds exist for this test, so `mad_conformity` is `"not_applicable"`.
 

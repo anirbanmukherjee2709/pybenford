@@ -119,6 +119,21 @@ class LowExpectedCountWarning(UserWarning):
     """
 
 
+class MADSampleSizeWarning(UserWarning):
+    """Sample too small for the test's MAD conformity label.
+
+    Raised when the MAD that sampling noise alone produces
+    (:func:`pybenford.statistics.mad_null_mean`) is above the test's
+    Acceptable bound, so data that follow Benford's Law exactly would
+    usually be labelled marginally acceptable or worse. For the first-two
+    digits test this happens below about 1,950 records. Compare ``mad`` with
+    ``mad_null_mean`` instead of reading the label.
+
+    Separate from :class:`SmallSampleWarning`: these sizes pass the general
+    sample-size guidance.
+    """
+
+
 # ---------------------------------------------------------------------------
 # Result dataclasses
 # ---------------------------------------------------------------------------
@@ -610,10 +625,21 @@ class BenfordAnalysis:
         chi = chi_square_test(freq.counts, expected, n, alpha=alpha)
         ks = ks_test(obs, expected, n, alpha=alpha)
 
+        mad_expected = mad_null_mean(expected, n)
         if digit_test is not None:
             mad_res = mad_test(obs, expected, digit_test)
             mad_val = mad_res.mad
             mad_conf = mad_res.conformity.value
+            acceptable = mad_res.thresholds["acceptable"]
+            if mad_expected > acceptable:
+                warnings.warn(
+                    f"{test_name} test: with {n} records, sampling noise alone gives an "
+                    f"average MAD of {mad_expected:.5f}, above the acceptable bound of "
+                    f"{acceptable}; compare mad with mad_null_mean instead of relying "
+                    "on the conformity label",
+                    MADSampleSizeWarning,
+                    stacklevel=3,
+                )
         else:
             k = len(expected)
             mad_val = float(np.sum(np.abs(obs - expected)) / k)
@@ -627,7 +653,6 @@ class BenfordAnalysis:
             ssd_val = float(SSD_SCALE * np.sum((obs - expected) ** 2))
             ssd_band = "not_applicable"
         ssd_null_mean = float(SSD_SCALE * (1.0 - np.sum(expected**2)) / n)
-        mad_expected = mad_null_mean(expected, n)
 
         return TestResult(
             test_name=test_name,
@@ -723,7 +748,19 @@ class BenfordAnalysis:
         )
 
     def last_two_digits(self, *, alpha: float = 0.05) -> TestResult:
-        """Last-two-digits test (K=100, uniform expectation)."""
+        """Last-two-digits test (K=100, uniform expectation).
+
+        Values are rounded to whole units first, so cents are not tested.
+        For currency, build the analysis on amounts multiplied by 100. A
+        ``UserWarning`` is raised when any value has a fractional part.
+        """
+        if np.any(self.clean_data != np.rint(self.clean_data)):
+            warnings.warn(
+                "last_two_digits rounds values to whole units, so digits after the "
+                "decimal point are not tested; for currency, multiply amounts by 100 first",
+                UserWarning,
+                stacklevel=2,
+            )
         return self._run_digit_test(
             test_name="last_two_digits",
             data=self.clean_data,
