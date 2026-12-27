@@ -80,6 +80,8 @@ from pybenford.utils import (
 
 __all__ = [
     "BenfordAnalysis",
+    "ChanceFitResult",
+    "ChanceFitTest",
     "DevelopmentResult",
     "DrillDownResult",
     "DrillTest",
@@ -100,6 +102,15 @@ DrillTest = Literal[
     "summation",
 ]
 """Tests that :meth:`BenfordAnalysis.drill_down` accepts."""
+
+ChanceFitTest = Literal[
+    "first_digit",
+    "second_digit",
+    "third_digit",
+    "first_two_digits",
+    "first_three_digits",
+]
+"""Tests that :meth:`BenfordAnalysis.chance_fit` accepts."""
 
 
 class SmallSampleWarning(UserWarning):
@@ -126,8 +137,9 @@ class MADSampleSizeWarning(UserWarning):
     (:func:`pybenford.statistics.mad_null_mean`) is above the test's
     Acceptable bound, so data that follow Benford's Law exactly would
     usually be labelled marginally acceptable or worse. For the first-two
-    digits test this happens below about 1,950 records. Compare ``mad`` with
-    ``mad_null_mean`` instead of reading the label.
+    digits test this happens below about 1,950 records. Use
+    :meth:`BenfordAnalysis.chance_fit` instead of reading the label: it
+    compares ``mad`` with random samples of the same size.
 
     Separate from :class:`SmallSampleWarning`: these sizes pass the general
     sample-size guidance.
@@ -339,6 +351,65 @@ class DrillDownResult:
     n_tested: int
 
 
+_CHANCE_FIT_MAP: dict[str, tuple[str, str]] = {
+    "closer_than_chance": (
+        "Closer than chance",
+        "The digits fit better than random sampling from Benford's Law would. Ask how "
+        "the numbers were produced. This alone is not evidence of fraud.",
+    ),
+    "within_chance": (
+        "Within chance",
+        "Sampling noise is enough to explain the gap from Benford's Law. This does not "
+        "clear the data.",
+    ),
+    "further_than_chance": (
+        "Further than chance",
+        "Sampling noise does not explain the gap from Benford's Law. Real data often "
+        "show this; look at which digits cause it. This alone is not evidence of fraud.",
+    ),
+}
+
+
+@dataclass(frozen=True)
+class ChanceFitResult:
+    """MAD compared with random Benford samples of the same size.
+
+    ``p_closer`` is the share of simulated samples whose MAD is as small as
+    ``mad`` or smaller, and ``p_further`` the share as large or larger. Both
+    count the data as one of the samples, so neither is ever 0. ``verdict``
+    is ``"closer_than_chance"`` when ``p_closer < alpha``,
+    ``"further_than_chance"`` when ``p_further < alpha`` and
+    ``"within_chance"`` otherwise.
+    """
+
+    test_name: str
+    n: int
+    mad: float
+    mad_null_mean: float
+    p_closer: float
+    p_further: float
+    verdict: str
+    alpha: float
+    n_simulations: int
+
+    def __str__(self) -> str:
+        w = _WIDTH
+        border = "=" * w
+        sep = "-" * w
+        title = _TEST_NAME_MAP[self.test_name].removesuffix(" Test")
+        label, note = _CHANCE_FIT_MAP[self.verdict]
+        lines: list[str] = [border, f"  Chance Fit, {title}  (n={self.n:,})", border]
+        lines.append(f" MAD:                 {self.mad:.5f}")
+        lines.append(f" Expected by chance:  {self.mad_null_mean:.5f}")
+        lines.append(f" Samples this close:  {self.p_closer:.2%}")
+        lines.append(f" Samples this far:    {self.p_further:.2%}")
+        lines.append(sep)
+        lines.append(f" {label}  (alpha={self.alpha} per side)")
+        lines.extend(textwrap.wrap(note, width=w, initial_indent=" ", subsequent_indent=" "))
+        lines.append(border)
+        return "\n".join(lines)
+
+
 _MAGNITUDE_NOTE = (
     "Kossovsky (2014): OMV > 3 (p. 34); about 2.2 in simulations (p. 274). Information only."
 )
@@ -510,6 +581,14 @@ _DRILL_SPECS: dict[str, tuple[Callable[[ArrayLike], NDArray[np.float64]], int, i
     "summation": (extract_first_two_digits, 10, 99),
 }
 
+_CHANCE_FIT_EXPECTED: dict[str, Callable[[], NDArray[np.float64]]] = {
+    "first_digit": first_digit_distribution,
+    "second_digit": second_digit_distribution,
+    "third_digit": third_digit_distribution,
+    "first_two_digits": first_two_digits_distribution,
+    "first_three_digits": first_three_digits_distribution,
+}
+
 
 # ---------------------------------------------------------------------------
 # Main analysis class
@@ -632,11 +711,15 @@ class BenfordAnalysis:
             mad_conf = mad_res.conformity.value
             acceptable = mad_res.thresholds["acceptable"]
             if mad_expected > acceptable:
+                advice = (
+                    "compare mad with mad_null_mean"
+                    if test_name == "second_order"
+                    else f'use chance_fit("{test_name}")'
+                )
                 warnings.warn(
                     f"{test_name} test: with {n} records, sampling noise alone gives an "
                     f"average MAD of {mad_expected:.5f}, above the acceptable bound of "
-                    f"{acceptable}; compare mad with mad_null_mean instead of relying "
-                    "on the conformity label",
+                    f"{acceptable}; {advice} instead of relying on the conformity label",
                     MADSampleSizeWarning,
                     stacklevel=3,
                 )
@@ -872,6 +955,84 @@ class BenfordAnalysis:
     def number_duplication(self, *, top_n: int = 10) -> DuplicationResult:
         """Number Duplication Test (Nigrini Ch. 6)."""
         return number_duplication(self.clean_data, top_n=top_n)
+
+    # ── fit against chance ─────────────────────────────────────────────
+
+    def chance_fit(
+        self,
+        test: ChanceFitTest = "first_two_digits",
+        *,
+        alpha: float = 0.01,
+        n_simulations: int = 10_000,
+        seed: int = 0,
+    ) -> ChanceFitResult:
+        """Compare the MAD with random Benford samples of the same size.
+
+        Unlike the MAD conformity levels, the comparison accounts for sample
+        size, so it can be read on samples too small for those levels. It
+        looks at both sides: a fit can be worse than sampling noise explains,
+        or better, which is what numbers made to match Benford's Law can show.
+
+        On large samples nearly all real data are further than chance; use
+        the MAD conformity levels there.
+
+        Parameters
+        ----------
+        test
+            ``"first_digit"``, ``"second_digit"``, ``"third_digit"``,
+            ``"first_two_digits"`` or ``"first_three_digits"``.
+        alpha
+            Threshold for each side, so data drawn at random from Benford's
+            Law get one of the two flags with probability of about
+            ``2 * alpha``.
+        n_simulations
+            Number of random samples.
+        seed
+            Seed of the simulation; the same seed gives the same result.
+
+        Raises
+        ------
+        ValueError
+            For an unknown test, *alpha* outside ``(0, 0.5)``, or too few
+            simulations for a p-value below *alpha*.
+        """
+        if test not in _CHANCE_FIT_EXPECTED:
+            raise ValueError(f"unknown test {test!r}; valid tests: {sorted(_CHANCE_FIT_EXPECTED)}")
+        if not 0.0 < alpha < 0.5:
+            raise ValueError(f"alpha must be between 0 and 0.5, got {alpha}")
+        if (n_simulations + 1) * alpha <= 1.0:
+            raise ValueError(f"{n_simulations} simulations are too few for alpha={alpha}")
+
+        extractor, lo, hi = _DRILL_SPECS[test]
+        expected = _CHANCE_FIT_EXPECTED[test]()
+        freq = digit_counts(self.clean_data, extractor, np.arange(lo, hi + 1, dtype=np.int64))
+        n = freq.total
+
+        # The data go in as row 0 so ties with the simulated samples are exact.
+        simulated = np.random.default_rng(seed).multinomial(n, expected, size=n_simulations)
+        counts = np.vstack((freq.counts, simulated))
+        mads = np.mean(np.abs(counts / n - expected), axis=1)
+        p_closer = float(np.mean(mads <= mads[0]))
+        p_further = float(np.mean(mads >= mads[0]))
+
+        if p_closer < alpha:
+            verdict = "closer_than_chance"
+        elif p_further < alpha:
+            verdict = "further_than_chance"
+        else:
+            verdict = "within_chance"
+
+        return ChanceFitResult(
+            test_name=test,
+            n=n,
+            mad=float(mads[0]),
+            mad_null_mean=mad_null_mean(expected, n),
+            p_closer=p_closer,
+            p_further=p_further,
+            verdict=verdict,
+            alpha=alpha,
+            n_simulations=n_simulations,
+        )
 
     # ── drill-down and magnitude ───────────────────────────────────────
 

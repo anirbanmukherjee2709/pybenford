@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import warnings
+from typing import Any
 
 import numpy as np
 import pytest
@@ -16,7 +17,7 @@ from pybenford.core import (
     TestResult,
 )
 from pybenford.distributions import first_digit_distribution, first_two_digits_distribution
-from pybenford.statistics import DistortionResult, MantissaArcResult
+from pybenford.statistics import DistortionResult, MantissaArcResult, mad_null_mean
 from pybenford.utils import DuplicationResult
 
 # ---------------------------------------------------------------------------
@@ -450,6 +451,96 @@ class TestMADSampleSizeWarning:
 
     def test_not_a_small_sample_warning(self) -> None:
         assert not issubclass(MADSampleSizeWarning, SmallSampleWarning)
+
+    def test_message_names_a_test_chance_fit_accepts(self) -> None:
+        ba = _make_analysis(300)
+        with pytest.warns(MADSampleSizeWarning, match=r'use chance_fit\("first_digit"\)'):
+            ba.first_digit()
+        with pytest.warns(MADSampleSizeWarning, match="compare mad with mad_null_mean"):
+            ba.second_order()
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Fit against chance
+# ═══════════════════════════════════════════════════════════════════════════
+
+
+class TestChanceFit:
+    @pytest.mark.parametrize(
+        "test",
+        ["first_digit", "second_digit", "third_digit", "first_two_digits", "first_three_digits"],
+    )
+    def test_mad_matches_the_digit_test(self, test: Any) -> None:
+        ba = _make_analysis(1500)
+        result = ba.chance_fit(test, n_simulations=200)
+        digit_test = getattr(ba, test)()
+        assert result.mad == pytest.approx(digit_test.mad, abs=1e-15)
+        assert result.mad_null_mean == digit_test.mad_null_mean
+        assert (result.test_name, result.n) == (test, digit_test.n)
+
+    def test_exact_shares_are_closer_than_chance(self) -> None:
+        counts = np.rint(first_two_digits_distribution() * 1000).astype(int)
+        result = BenfordAnalysis(np.repeat(np.arange(10, 100), counts)).chance_fit()
+        assert result.verdict == "closer_than_chance"
+        assert result.p_closer == pytest.approx(1 / 10_001)
+        assert result.p_further == 1.0
+
+    def test_uniform_digits_are_further_than_chance(self) -> None:
+        result = BenfordAnalysis(np.tile(np.arange(10, 100), 12)).chance_fit()
+        assert result.verdict == "further_than_chance"
+        assert result.p_further == pytest.approx(1 / 10_001)
+
+    def test_random_benford_flag_rates(self) -> None:
+        rng = np.random.default_rng(7)
+        samples = 10 ** rng.uniform(2, 6, size=(1000, 400))
+        verdicts = [
+            BenfordAnalysis(row).chance_fit("first_digit", alpha=0.05, n_simulations=1000).verdict
+            for row in samples
+        ]
+        # Binomial(1000, 0.05) has a standard deviation of 0.007.
+        assert np.mean([v == "closer_than_chance" for v in verdicts]) == pytest.approx(
+            0.05, abs=0.025
+        )
+        assert np.mean([v == "further_than_chance" for v in verdicts]) == pytest.approx(
+            0.05, abs=0.025
+        )
+
+    def test_simulated_mean_matches_the_closed_form(self) -> None:
+        # The simulation and mad_null_mean are independent routes to the null.
+        p = first_two_digits_distribution()
+        counts = np.random.default_rng(0).multinomial(500, p, size=20_000)
+        simulated = np.abs(counts / 500 - p).mean()
+        assert simulated == pytest.approx(mad_null_mean(p, 500), rel=0.002)
+
+    def test_single_record(self) -> None:
+        result = BenfordAnalysis([1.0]).chance_fit("first_digit")
+        assert result.verdict == "within_chance"
+        assert result.p_closer == pytest.approx(np.log10(2), abs=0.02)
+        assert result.p_further == 1.0
+
+    def test_same_seed_same_result(self) -> None:
+        ba = _make_analysis(500)
+        assert ba.chance_fit() == ba.chance_fit()
+
+    @pytest.mark.parametrize(
+        ("kwargs", "match"),
+        [
+            ({"test": "second_order"}, "unknown test"),
+            ({"alpha": 0.0}, "alpha must be"),
+            ({"alpha": 0.5}, "alpha must be"),
+            ({"n_simulations": 99}, "too few"),
+        ],
+    )
+    def test_invalid_arguments(self, kwargs: dict[str, Any], match: str) -> None:
+        with pytest.raises(ValueError, match=match):
+            _make_analysis(500).chance_fit(**kwargs)
+
+    def test_report(self) -> None:
+        text = str(BenfordAnalysis(np.tile(np.arange(10, 100), 12)).chance_fit())
+        assert "Chance Fit, First Two Digits  (n=1,080)" in text
+        assert "Further than chance  (alpha=0.01 per side)" in text
+        assert "not evidence of fraud" in " ".join(text.split())
+        assert max(map(len, text.splitlines())) <= 55
 
 
 class TestLastTwoDigitsFractionWarning:

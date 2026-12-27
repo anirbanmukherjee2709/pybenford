@@ -7,12 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.3.5] - 2026-12-27
+## [0.4.0] - 2026-12-27
 
-Warning release. No change to any computed value.
+No change to any value computed by earlier versions.
 
 ### Added
 
+- `BenfordAnalysis.chance_fit()` and `ChanceFitResult`: compares the MAD of a
+  digit test with random Benford samples of the same size and reports
+  `further_than_chance`, `within_chance` or `closer_than_chance`. It can be
+  read on samples too small for the MAD conformity levels, and it shows data
+  that fit Benford's Law better than random sampling would. New docs page:
+  Fit against chance
 - `MADSampleSizeWarning`: raised when a sample is too small for the MAD
   conformity label of a test, that is, when the MAD expected from sampling
   noise alone is above the Acceptable bound. On 1,000 records, 93% of samples

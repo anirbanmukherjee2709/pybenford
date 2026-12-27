@@ -5,7 +5,7 @@ Professional-grade Benford's Law analysis toolkit for forensic accounting, audit
 [![PyPI version](https://img.shields.io/pypi/v/pybenford)](https://pypi.org/project/pybenford/)
 [![Python versions](https://img.shields.io/pypi/pyversions/pybenford)](https://pypi.org/project/pybenford/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests](https://img.shields.io/badge/tests-417%20passing-brightgreen)]()
+[![Tests](https://img.shields.io/badge/tests-434%20passing-brightgreen)]()
 [![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)]()
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25192345.svg)](https://doi.org/10.5281/zenodo.25192345)
 
@@ -206,6 +206,7 @@ The mantissa plots take only a `MantissaArcResult`: the old `data` argument of `
 | `summation()` | Sum proportions vs. uniform 1/90 | Ch. 5 |
 | `distortion_factor()` | Overstatement/understatement detection | Ch. 6 |
 | `mantissa_arc()` | Uniformity of mantissas on unit circle | Ch. 7 |
+| `chance_fit()` | MAD against random Benford samples of the same size | not in the book |
 | `number_duplication()` | Most frequently duplicated values | Ch. 6 |
 
 ## Drill-Down
@@ -312,6 +313,12 @@ MAD is the preferred conformity measure because chi-square and KS become overly 
 | Second digit | ≤ 0.008 | ≤ 0.010 | ≤ 0.012 | > 0.012 |
 | First two digits | ≤ 0.0012 | ≤ 0.0018 | ≤ 0.0022 | > 0.0022 |
 | First three digits | ≤ 0.00036 | ≤ 0.00044 | ≤ 0.00050 | > 0.00050 |
+
+When a sample is too small for these levels, pybenford warns. Use `chance_fit()` there: it compares the MAD with random Benford samples of the same size and reports `further_than_chance`, `within_chance` or `closer_than_chance`. The last one means the digits fit better than random sampling would, which numbers made to match Benford's Law can show. None of the three is evidence of fraud.
+
+```python
+print(BenfordAnalysis(data).chance_fit("first_two_digits"))
+```
 
 ### SSD Distance Bands
 

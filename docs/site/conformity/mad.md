@@ -92,7 +92,7 @@ for name, key, p in tests:
 Markdown("\n".join(rows))
 ```
 
-At a few thousand records, a perfect Benford sample rarely earns "close conformity" on the first-two or first-three digits. pybenford emits a `MADSampleSizeWarning` when the MAD expected by chance is above the Acceptable bound of the test. Compare MAD with `Expected by chance` before reading its label: a MAD near that value is what sampling noise alone produces.
+At a few thousand records, a perfect Benford sample rarely earns "close conformity" on the first-two or first-three digits. pybenford emits a `MADSampleSizeWarning` when the MAD expected by chance is above the Acceptable bound of the test. Compare MAD with `Expected by chance` before reading its label: a MAD near that value is what sampling noise alone produces. [`chance_fit()`](chance-fit.md) makes that comparison for you and works at any sample size.
 
 ## When tests disagree
 
